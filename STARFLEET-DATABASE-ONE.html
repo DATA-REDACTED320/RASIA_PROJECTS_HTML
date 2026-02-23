@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Starfleet Database — Picard S3 Style • LCARS • Voyager tour</title>
+<style>
+  /* ——— Picard S3 aesthetic + LCARS palette ——— */
+  :root {
+    --bg: #0b0d13;
+    --panel: #0e1118;
+    --accent: #5fe1eb;
+    --accent-dim: #2ba9b1;
+    --text: #e6f1f3;
+    --muted: #9fb3b7;
+    --grid: #17202a;
+    --warning: #ffcc66;
+    --danger: #ff6b6b;
+    --ok: #76d275;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --condensed: "IBM Plex Sans Condensed", "Noto Sans", "Segoe UI", Arial, sans-serif;
+    /* LCARS */
+    --lcars-bg: #101218;
+    --lcars-band: #1a1f2a;
+    --lcars-pad1: #f2a65a;
+    --lcars-pad2: #e76f51;
+    --lcars-pad3: #2a9d8f;
+    --lcars-pad4: #a8dadc;
+    --lcars-pad5: #e9c46a;
+    --lcars-text: #e9eef1;
+  }
+  @keyframes scanline { 0% { opacity: 0.05; transform: translateY(-100%);} 100% { opacity: 0.07; transform: translateY(100%);} }
+  @keyframes dividerPulse { 0% { opacity:0.2;} 50% { opacity:0.5;} 100% { opacity:0.2;} }
+  @keyframes doorSlide {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes liftGlow {
+    0% { box-shadow: 0 0 0 0 rgba(95,225,235,0.35); }
+    50% { box-shadow: 0 0 16px 4px rgba(95,225,235,0.35); }
+    100% { box-shadow: 0 0 0 0 rgba(95,225,235,0.35); }
+  }
+
+  body {
+    margin: 0; background: radial-gradient(1200px 800px at 60% 0%, #0c1118 0%, var(--bg) 40%, #090b10 100%);
+    color: var(--text); font-family: var(--condensed);
+  }
+  .app { display: grid; grid-template-columns: 340px 1fr; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header, footer {
+    grid-column: 1 / -1; background: linear-gradient(180deg, #0f141c, #0b0d13); border-bottom: 1px solid var(--grid);
+    padding: 12px 16px; position: relative;
+  }
+  header::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, transparent 95%, rgba(95,225,235,0.08)); animation: scanline 7s linear infinite; pointer-events:none; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand .mark { width:28px; height:28px; border:1px solid var(--accent); box-shadow:0 0 12px rgba(95,225,235,0.25) inset; border-radius:2px; }
+  .brand h1 { font-weight:600; font-size:18px; letter-spacing:1.5px; text-transform:uppercase; margin:0; }
+  .brand .sub { color:var(--muted); font-size:12px; letter-spacing:.8px; }
+
+  .sidebar { border-right:1px solid var(--grid); background: rgba(14,17,24,0.9); padding:10px; overflow-y:auto; }
+  .section-title { font-size:12px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin:14px 8px 6px; }
+  .divider { height:2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity:.35; margin:8px 0; animation: dividerPulse 6s ease-in-out infinite; }
+  .control { padding:8px; margin:6px 8px; background:#0a0d12; border:1px solid var(--grid); border-radius:4px; }
+  input, select, button, textarea {
+    width:100%; background:#0a0d12; color:var(--text); border:1px solid #1a242f; border-radius:4px; padding:8px; font-family:var(--mono);
+  }
+  button { cursor:pointer; background:#0e151c; }
+  button.primary { border-color:var(--accent); color:var(--accent); }
+  button.ghost { border-color:#23313f; color:var(--muted); }
+  button.warn { border-color:var(--warning); color:var(--warning); }
+  button.danger { border-color:var(--danger); color:var(--danger); }
+
+  .content { padding:12px; overflow-y:auto; }
+  .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:10px; }
+  .panel { grid-column: span 12; background: var(--panel); border:1px solid var(--grid); border-radius:6px; position:relative; overflow:hidden; }
+  .panel::before {
+    content:""; position:absolute; inset:0; background-image: linear-gradient(#0f141c 1px, transparent 1px), linear-gradient(90deg, #0f141c 1px, transparent 1px);
+    background-size:22px 22px, 22px 22px; opacity:.25; pointer-events:none;
+  }
+  .panel-header { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid var(--grid); background: linear-gradient(180deg,#0f141c,transparent); }
+  .panel-title { font-size:14px; letter-spacing:1.2px; text-transform:uppercase; }
+  .panel-body { padding:12px; }
+  .spec-list { display:grid; grid-template-columns: 200px 1fr; gap:6px; }
+  .spec-list .label { color:var(--muted); font-family:var(--mono); }
+  .spec-list .value { font-family:var(--mono); color:var(--text); }
+  .image-strip { display:flex; gap:8px; overflow:auto; padding-bottom:8px; }
+  .image-strip img { height:120px; border:1px solid var(--grid); border-radius:4px; }
+  .status { font-family:var(--mono); font-size:12px; color:var(--muted); }
+  footer { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--grid); }
+  .attribution, .connect { font-size:11px; color:var(--muted); }
+
+  /* ——— LCARS terminals ——— */
+  .lcars {
+    display:grid; grid-template-columns: 260px 1fr; gap:12px;
+    background: var(--lcars-bg); border: 1px solid #141824; border-radius: 8px; padding:10px;
+    box-shadow: 0 0 0 1px #0f1320 inset, 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .lcars-band { background: var(--lcars-band); border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:8px; }
+  .lcars-pad {
+    border-radius: 24px 8px 8px 24px; padding:10px 12px; color: var(--lcars-text); font-family:var(--mono); font-size:12px; letter-spacing:.4px; cursor:pointer;
+    border:1px solid #22293a; box-shadow: 0 2px 0 #0b0f1c inset; user-select:none; transition: transform .05s ease, filter .05s ease;
+  }
+  .lcars-pad:active { transform: translateY(1px); filter: brightness(0.95); }
+  .lcars-pad.pad1 { background: var(--lcars-pad1); }
+  .lcars-pad.pad2 { background: var(--lcars-pad2); }
+  .lcars-pad.pad3 { background: var(--lcars-pad3); }
+  .lcars-pad.pad4 { background: var(--lcars-pad4); color:#0b1a1d; }
+  .lcars-pad.pad5 { background: var(--lcars-pad5); color:#0b0f12; }
+  .lcars-readout {
+    background:#0b0f16; border:1px solid #161b26; border-radius:8px; padding:10px; font-family:var(--mono); color:var(--lcars-text); min-height:100px;
+  }
+  .lcars-row { display:flex; gap:8px; align-items:center; }
+  .lcars-label { color:var(--lcars-text); font-size:12px; min-width:120px; }
+  .lcars-slider { flex:1; }
+  .lcars-toggle { display:inline-flex; align-items:center; gap:6px; }
+  .lcars-scope { background:#0a0e14; border:1px solid #161b26; border-radius:8px; height:160px; position:relative; overflow:hidden; }
+  .lcars-scope .scan { position:absolute; left:0; right:0; height:2px; background: var(--accent); opacity:.6; animation: scanline 3s linear infinite; }
+  .lcars-scope .contact { position:absolute; width:6px; height:6px; background: var(--ok); border-radius:50%; box-shadow:0 0 10px rgba(118,210,117,0.6); }
+  .lcars-console { background:#0a0d12; border:1px solid #161b26; border-radius:8px; padding:8px; height:140px; overflow:auto; font-family:var(--mono); font-size:12px; color:var(--muted); }
+  .lcars-badge { font-family:var(--mono); font-size:11px; color:var(--muted); border:1px solid #1a2230; border-radius:6px; padding:4px 6px; }
+
+  /* ——— Helm UI ——— */
+  .helm-grid { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px; }
+  .helm-joystick {
+    height: 160px; border:1px solid #161b26; border-radius:8px; background:#0a0e14; position:relative;
+    touch-action: none;
+  }
+  .helm-joystick .nub {
+    width: 22px; height: 22px; border-radius:50%; background: var(--accent);
+    position:absolute; left: calc(50% - 11px); top: calc(50% - 11px);
+    box-shadow: 0 0 12px rgba(95,225,235,0.45);
+  }
+  .helm-readouts { display:grid; grid-template-columns: 160px 1fr; gap:6px; }
+  .helm-route { border:1px solid #161b26; border-radius:8px; background:#0a0e14; height:160px; position:relative; overflow:hidden; }
+  .helm-route canvas { width:100%; height:100%; }
+
+  /* ——— Turbolift UI ——— */
+  .lift {
+    display:grid; grid-template-columns: 240px 1fr; gap:12px;
+    background: var(--lcars-bg); border: 1px solid #141824; border-radius: 8px; padding:10px; margin-top:12px;
+  }
+  .lift-panel { background: var(--lcars-band); border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:8px; }
+  .lift-pad { composes: lcars-pad; }
+  .lift-readout { composes: lcars-readout; }
+  .lift-car {
+    height: 160px; border:1px solid #161b26; border-radius:8px; background:#0a0e14; position:relative;
+  }
+  .lift-car .shaft {
+    position:absolute; left: 20px; right: 20px; top: 16px; bottom: 16px; border:1px dashed #23313f; border-radius:8px;
+  }
+  .lift-car .car {
+    position:absolute; left: 28px; right: 28px; height: 28px; background:#1a1f2a; border:1px solid #23313f; border-radius:6px;
+    display:flex; align-items:center; justify-content:center; color: var(--muted);
+    animation: liftGlow 3s ease-in-out infinite;
+  }
+  .lift-car .door {
+    position:absolute; right: 28px; top:0; bottom:0; width: 50%;
+    background: linear-gradient(90deg, #162030, #1a2633);
+    border-left: 1px solid #23313f; border-radius: 0 6px 6px 0;
+    transform: translateX(0);
+  }
+  .lift-badge { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <h1>Starfleet Database</h1>
+        <div class="sub">Picard S3 end credits • Single-file • Live Memory Alpha • LCARS tour • Voices • Helm • Turbolifts</div>
+      </div>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <div class="section-title">Search</div>
+    <div class="control">
+      <input id="searchInput" placeholder="Search Memory Alpha (e.g., USS Voyager, Martok, Klingon)" />
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button class="primary" id="btnSearch">Query</button>
+        <button class="ghost" id="btnClear">Clear</button>
+      </div>
+      <div style="margin-top:8px;" class="status" id="status">Idle.</div>
+    </div>
+
+    <div class="section-title">Categories</div>
+    <div class="control">
+      <select id="categorySelect">
+        <option value="all">All</option>
+        <option value="ships">Ships</option>
+        <option value="species">Species</option>
+        <option value="characters">Characters</option>
+        <option value="episodes">Episodes</option>
+        <option value="technology">Technology</option>
+      </select>
+      <div class="divider"></div>
+      <div class="status">Filter results after searching.</div>
+    </div>
+
+    <div class="section-title">Notes subsystem</div>
+    <div class="control">
+      <input id="noteKey" placeholder="Entity (e.g., USS Voyager)" />
+      <textarea id="noteText" rows="4" placeholder="Add a note..."></textarea>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button id="btnSaveNote">Save note</button>
+        <button id="btnListNotes">List notes</button>
+        <button id="btnExportNotes">Export JSON</button>
+        <button id="btnImportNotes" class="ghost">Import JSON</button>
+      </div>
+      <div class="status" id="noteStatus">No notes yet.</div>
+    </div>
+
+    <div class="section-title">Auto-update</div>
+    <div class="control">
+      <button id="btnRefresh">Refresh cached data now</button>
+      <label style="display:flex; gap:6px; align-items:center; margin-top:8px;">
+        <input type="checkbox" id="autoRefreshChk" /> <span class="status">Auto-refresh on load</span>
+      </label>
+      <div class="status" id="cacheStatus">Cache: empty.</div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="grid">
+      <!-- Results panel -->
+      <section class="panel" id="resultsPanel">
+        <div class="panel-header">
+          <div class="panel-title">Search results</div>
+          <div class="status" id="resultCount">0 items</div>
+        </div>
+        <div class="panel-body" id="resultsBody">
+          <div class="status">Use the search to query Memory Alpha.</div>
+        </div>
+      </section>
+
+      <!-- Detail panel -->
+      <section class="panel" id="detailPanel">
+        <div class="panel-header">
+          <div class="panel-title" id="detailTitle">Entity detail</div>
+          <div class="status" id="detailStatus">Awaiting selection…</div>
+        </div>
+        <div class="panel-body" id="detailBody">
+          <div class="spec-list" id="specList"></div>
+          <div class="image-strip" id="imageStrip"></div>
+          <div class="status" id="attributionLine"></div>
+        </div>
+      </section>
+
+      <!-- Voyager tour subsystem -->
+      <section class="panel" id="voyagerPanel">
+        <div class="panel-header">
+          <div class="panel-title">USS Voyager tour subsystem</div>
+          <div class="status" id="voyagerStatus">Select a station.</div>
+        </div>
+        <div class="panel-body">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;" class="tour-controls">
+            <button data-station="bridge">Bridge</button>
+            <button data-station="engineering">Engineering</button>
+            <button data-station="astrometrics">Astrometrics</button>
+            <button data-station="sickbay">Sickbay</button>
+            <button data-station="shuttlebay">Shuttle Bay</button>
+          </div>
+
+          <!-- Voice controls -->
+          <div class="voice-bar" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+            <select id="voiceSelect" class="voice-select"></select>
+            <button id="btnStopVoice" class="ghost">Stop voice</button>
+            <div class="status" id="voiceStatus">Voice ready.</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+            <button class="primary" data-voice="janeway">Briefing: Janeway</button>
+            <button class="primary" data-voice="chakotay">Briefing: Chakotay</button>
+            <button class="primary" data-voice="tuvok">Briefing: Tuvok</button>
+            <button class="primary" data-voice="paris">Briefing: Paris</button>
+            <button class="primary" data-voice="torres">Briefing: Torres</button>
+            <button class="primary" data-voice="kim">Briefing: Kim</button>
+            <button class="primary" data-voice="seven">Briefing: Seven of Nine</button>
+            <button class="primary" data-voice="doctor">Briefing: The Doctor</button>
+            <button class="primary" data-voice="neelix">Briefing: Neelix</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- LCARS terminals per station (Bridge includes Helm) -->
+          <div id="lcarsContainer"></div>
+
+          <!-- Turbolift system -->
+          <div class="lift" id="turbolift">
+            <div class="lift-panel">
+              <div class="lcars-pad pad4" data-deck="Deck 1">Deck 1 — Primary hull</div>
+              <div class="lcars-pad pad4" data-deck="Deck 2">Deck 2 — Ops</div>
+              <div class="lcars-pad pad4" data-deck="Deck 5">Deck 5 — Sickbay</div>
+              <div class="lcars-pad pad4" data-deck="Deck 6">Deck 6 — Astrometrics</div>
+              <div class="lcars-pad pad4" data-deck="Deck 11">Deck 11 — Engineering</div>
+              <div class="lcars-pad pad4" data-deck="Deck 13">Deck 13 — Shuttle Bay</div>
+              <div class="lcars-pad pad3" id="btnLiftBridge" data-target="bridge">Go to Bridge</div>
+              <div class="lcars-pad pad3" id="btnLiftSickbay" data-target="sickbay">Go to Sickbay</div>
+              <div class="lcars-pad pad3" id="btnLiftAstro" data-target="astrometrics">Go to Astrometrics</div>
+              <div class="lcars-pad pad3" id="btnLiftEng" data-target="engineering">Go to Engineering</div>
+              <div class="lcars-pad pad3" id="btnLiftBay" data-target="shuttlebay">Go to Shuttle Bay</div>
+              <div class="lift-badge" id="liftStatus">Lift idle at Deck 1.</div>
+            </div>
+            <div>
+              <div class="lift-car">
+                <div class="shaft"></div>
+                <div class="car" id="liftCar" style="top: 24px;">TURBOLIFT</div>
+                <div class="door" id="liftDoor"></div>
+              </div>
+              <div class="lcars-console" id="liftConsole" style="margin-top:8px;"></div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- SVG deck schematic with hotspots -->
+          <svg class="deck-svg" id="deckSVG" viewBox="0 0 800 220" xmlns="http://www.w3.org/2000/svg" aria-label="USS Voyager deck schematic">
+            <defs>
+              <linearGradient id="deckgrad" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0%" stop-color="#0c121a"/>
+                <stop offset="100%" stop-color="#0a0e14"/>
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="800" height="220" fill="url(#deckgrad)" stroke="#162030"/>
+            <path d="M20,110 Q100,10 400,10 Q700,10 780,110 Q700,210 400,210 Q100,210 20,110Z" fill="none" stroke="#23313f" stroke-width="2"/>
+            <g id="hotspots" font-family="monospace" font-size="11" fill="#a8dadc">
+              <rect class="hotspot" data-station="bridge" x="370" y="24" width="60" height="24" fill="#2ba9b1" rx="6" ry="6"/>
+              <text x="375" y="40">Bridge</text>
+
+              <rect class="hotspot" data-station="astrometrics" x="520" y="70" width="90" height="24" fill="#e9c46a" rx="6" ry="6"/>
+              <text x="525" y="86">Astrometrics</text>
+
+              <rect class="hotspot" data-station="sickbay" x="230" y="70" width="70" height="24" fill="#a8dadc" rx="6" ry="6"/>
+              <text x="235" y="86" fill="#0b1a1d">Sickbay</text>
+
+              <rect class="hotspot" data-station="engineering" x="350" y="160" width="100" height="24" fill="#2a9d8f" rx="6" ry="6"/>
+              <text x="355" y="176">Engineering</text>
+
+              <rect class="hotspot" data-station="shuttlebay" x="650" y="140" width="90" height="24" fill="#e76f51" rx="6" ry="6"/>
+              <text x="655" y="156">Shuttle Bay</text>
+            </g>
+          </svg>
+
+          <div class="divider"></div>
+
+          <div class="tour-map" id="tourMap" style="display:grid; grid-template-columns: repeat(12, 1fr); gap:6px;">
+            <div class="tour-cell" data-cell="bridge">Bridge</div>
+            <div class="tour-cell" data-cell="astrometrics">Astrometrics</div>
+            <div class="tour-cell" data-cell="sickbay">Sickbay</div>
+            <div class="tour-cell" data-cell="engineering">Engineering</div>
+            <div class="tour-cell" data-cell="shuttlebay">Shuttle Bay</div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <div class="section-title">Waypoints</div>
+            <div class="waypoints" id="waypoints"></div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <img id="voyagerImage" alt="Voyager station" style="max-width:100%; border:1px solid var(--grid); border-radius:4px;" />
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="attribution">
+      Data sourced from Memory Alpha (Fandom). User-created content is under CC BY-NC 4.0; attribution required. Not affiliated with Paramount.
+    </div>
+    <div class="connect">Live update active when online. Cached data persists offline.</div>
+  </footer>
+</div>
+
+<script>
+/* ——— Storage and state ——— */
+const CACHE_KEY = "sfdb_cache_all_v2";
+const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
+function saveCache(){ localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); }
+
+const SETTINGS_KEY = "sfdb_settings_v1";
+const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+function saveSettings(){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+
+/* ——— Elements ——— */
+const searchInput = document.getElementById("searchInput");
+const btnSearch = document.getElementById("btnSearch");
+const btnClear = document.getElementById("btnClear");
+const statusEl = document.getElementById("status");
+const resultsBody = document.getElementById("resultsBody");
+const resultCount = document.getElementById("resultCount");
+const categorySelect = document.getElementById("categorySelect");
+
+const detailTitle = document.getElementById("detailTitle");
+const detailStatus = document.getElementById("detailStatus");
+const specList = document.getElementById("specList");
+const imageStrip = document.getElementById("imageStrip");
+const attributionLine = document.getElementById("attributionLine");
+const cacheStatus = document.getElementById("cacheStatus");
+
+const noteKey = document.getElementById("noteKey");
+const noteText = document.getElementById("noteText");
+const btnSaveNote = document.getElementById("btnSaveNote");
+const btnListNotes = document.getElementById("btnListNotes");
+const btnExportNotes = document.getElementById("btnExportNotes");
+const btnImportNotes = document.getElementById("btnImportNotes");
+const noteStatus = document.getElementById("noteStatus");
+const autoRefreshChk = document.getElementById("autoRefreshChk");
+
+const voyagerStatus = document.getElementById("voyagerStatus");
+const tourMap = document.getElementById("tourMap");
+const waypointsEl = document.getElementById("waypoints");
+const voyagerImage = document.getElementById("voyagerImage");
+const lcarsContainer = document.getElementById("lcarsContainer");
+const deckSVG = document.getElementById("deckSVG");
+
+/* ——— Notes subsystem ——— */
+const NOTES_KEY = "sfdb_notes_all_v1";
+function loadNotes(){ return JSON.parse(localStorage.getItem(NOTES_KEY) || "{}"); }
+function saveNotes(n){ localStorage.setItem(NOTES_KEY, JSON.stringify(n)); }
+
+btnSaveNote.addEventListener("click", () => {
+  const k = (noteKey.value || "").trim();
+  const t = (noteText.value || "").trim();
+  if (!k || !t) { noteStatus.textContent = "Provide an entity key and note."; return; }
+  const notes = loadNotes();
+  if (!notes[k]) notes[k] = [];
+  notes[k].push({ text: t, ts: new Date().toISOString() });
+  saveNotes(notes);
+  noteStatus.textContent = "Note saved.";
+  noteText.value = "";
+});
+btnListNotes.addEventListener("click", () => {
+  const notes = loadNotes();
+  const keys = Object.keys(notes);
+  noteStatus.textContent = keys.length ? `Notes: ${keys.join(", ")}` : "No notes saved.";
+});
+btnExportNotes.addEventListener("click", () => {
+  const notes = loadNotes();
+  const blob = new Blob([JSON.stringify(notes, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "starfleet_notes.json"; a.click();
+  URL.revokeObjectURL(url); noteStatus.textContent = "Exported notes JSON.";
+});
+btnImportNotes.addEventListener("click", async () => {
+  const picker = document.createElement("input"); picker.type = "file"; picker.accept = "application/json";
+  picker.onchange = async () => {
+    const file = picker.files[0]; if (!file) return;
+    const text = await file.text();
+    const data = JSON.parse(text);
+    saveNotes(data);
+    noteStatus.textContent = `Imported ${Object.keys(data).length} entities of notes.`;
+  };
+  picker.click();
+});
+
+/* ——— Memory Alpha / Fandom API ——— */
+const API_BASE = "https://memory-alpha.fandom.com/api.php";
+async function fandomSearch(query) {
+  const url = `${API_BASE}?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*`;
+  const res = await fetch(url); if (!res.ok) throw new Error("Search failed");
+  const json = await res.json(); return json?.query?.search || [];
+}
+async function fandomPageDetail(title) {
+  const url = `${API_BASE}?action=query&prop=extracts|pageimages|images|info&inprop=url&titles=${encodeURIComponent(title)}&format=json&exintro=1&explaintext=1&piprop=original&pilimit=1&origin=*`;
+  const res = await fetch(url); if (!res.ok) throw new Error("Page failed");
+  const json = await res.json(); const pages = json?.query?.pages || {}; return pages[Object.keys(pages)[0]];
+}
+async function fandomPageImages(title) {
+  const url = `${API_BASE}?action=query&titles=${encodeURIComponent(title)}&prop=images&imlimit=10&format=json&origin=*`;
+  const res = await fetch(url); if (!res.ok) return [];
+  const json = await res.json(); const pages = json?.query?.pages || {}; const first = pages[Object.keys(pages)[0]];
+  const imgs = first?.images || []; const resolved = [];
+  for (const im of imgs.slice(0,6)) {
+    const infoUrl = `${API_BASE}?action=query&titles=${encodeURIComponent(im.title)}&prop=imageinfo&iiprop=url&format=json&origin=*`;
+    const infoRes = await fetch(infoUrl); if (!infoRes.ok) continue;
+    const infoJson = await infoRes.json(); const imgPages = infoJson?.query?.pages || {};
+    const imgFirst = imgPages[Object.keys(imgPages)[0]]; const ii = imgFirst?.imageinfo?.[0]?.url;
+    if (ii) resolved.push(ii);
+  }
+  return resolved;
+}
+
+/* ——— Search and render ——— */
+function categorize(title) {
+  const t = title.toLowerCase();
+  if (t.includes("uss ") || t.includes("class") || t.includes("starship")) return "ships";
+  if (t.includes("species") || t.includes("klingon") || t.includes("vulcan") || t.includes("borg")) return "species";
+  if (t.includes("(") || t.includes("captain") || t.includes("lieutenant") || t.includes("ensign")) return "characters";
+  if (t.match(/s[0-9]+e[0-9]+/) || t.includes("episode")) return "episodes";
+  return "technology";
+}
+let lastResults = [];
+function renderResults(items) {
+  lastResults = items;
+  const filter = categorySelect.value;
+  const filtered = items.filter(i => filter === "all" || categorize(i.title) === filter);
+
+  resultsBody.innerHTML = ""; resultCount.textContent = `${filtered.length} items`;
+  if (!filtered.length) { resultsBody.innerHTML = `<div class="status">No results found for category "${filter}".</div>`; return; }
+  const list = document.createElement("div");
+  list.style.display = "grid"; list.style.gridTemplateColumns = "repeat(12, 1fr)"; list.style.gap = "8px";
+
+  filtered.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "panel"; card.style.gridColumn = "span 12";
+    const snippet = (item.snippet || "").replace(/<span class="searchmatch">/g,"").replace(/<\/span>/g,"");
+    card.innerHTML = `
+      <div class="panel-header">
+        <div class="panel-title">${item.title}</div>
+        <div class="status">${new Date(item.timestamp).toLocaleString()}</div>
+      </div>
+      <div class="panel-body">
+        <div class="status">${snippet}</div>
+        <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="primary" data-open="${item.title}">Open detail</button>
+          <button class="ghost" data-note="${item.title}">Add note</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+  resultsBody.appendChild(list);
+
+  resultsBody.querySelectorAll("button[data-open]").forEach(btn => btn.addEventListener("click", async () => openDetail(btn.getAttribute("data-open"))));
+  resultsBody.querySelectorAll("button[data-note]").forEach(btn => btn.addEventListener("click", () => {
+    noteKey.value = btn.getAttribute("data-note"); noteText.focus(); noteStatus.textContent = `Ready to note: ${noteKey.value}`;
+  }));
+}
+categorySelect.addEventListener("change", () => renderResults(lastResults));
+
+function setDetailLoading(title) {
+  detailTitle.textContent = title || "Entity detail";
+  detailStatus.textContent = "Loading…"; specList.innerHTML = ""; imageStrip.innerHTML = ""; attributionLine.textContent = "";
+}
+async function openDetail(title) {
+  setDetailLoading(title);
+  try {
+    const cached = cache[title]; let page = cached?.page; let images = cached?.images;
+    const online = navigator.onLine;
+    if (online) {
+      page = await fandomPageDetail(title); images = await fandomPageImages(title);
+      cache[title] = { page, images, ts: Date.now() }; saveCache();
+      cacheStatus.textContent = `Cached ${Object.keys(cache).length} entities.`;
+    } else if (!page) { throw new Error("Offline and not cached."); }
+    const specs = [
+      { k: "Title", v: page?.title || title },
+      { k: "Page ID", v: page?.pageid || "—" },
+      { k: "URL", v: page?.fullurl || "—" },
+      { k: "Last touched", v: page?.touched || "—" },
+      { k: "Summary", v: page?.extract || "—" }
+    ];
+    specList.innerHTML = specs.map(s => `<div class="label">${s.k}</div><div class="value">${s.v}</div>`).join("");
+    imageStrip.innerHTML = ""; (images || []).forEach(src => { const img = document.createElement("img"); img.src = src; img.alt = title; imageStrip.appendChild(img); });
+    attributionLine.textContent = `Source: Memory Alpha (Fandom) • CC BY-NC 4.0 • ${page?.fullurl || ""}`;
+    detailStatus.textContent = "Loaded.";
+  } catch (e) { detailStatus.textContent = "Error loading detail."; attributionLine.textContent = "Check connectivity or CORS."; }
+}
+
+/* ——— Search actions ——— */
+btnSearch.addEventListener("click", async () => {
+  const q = (searchInput.value || "").trim();
+  if (!q) { statusEl.textContent = "Enter a search query."; return; }
+  statusEl.textContent = "Searching Memory Alpha…";
+  try { const items = await fandomSearch(q); renderResults(items); statusEl.textContent = "Search complete."; }
+  catch { statusEl.textContent = "Search failed."; }
+});
+btnClear.addEventListener("click", () => {
+  searchInput.value = ""; resultsBody.innerHTML = `<div class="status">Cleared.</div>`; resultCount.textContent = "0 items";
+});
+document.getElementById("btnRefresh").addEventListener("click", async () => {
+  cacheStatus.textContent = "Refreshing…";
+  const current = detailTitle.textContent;
+  if (current && current !== "Entity detail") await openDetail(current);
+  cacheStatus.textContent = `Cache ready: ${Object.keys(cache).length} entities.`;
+});
+autoRefreshChk.checked = !!settings.autoRefresh;
+autoRefreshChk.addEventListener("change", () => { settings.autoRefresh = autoRefreshChk.checked; saveSettings(); });
+
+/* ——— Voyager: LCARS terminals and tour ——— */
+const VOYAGER_STATIONS = {
+  bridge: { waypoints: ["Command dais", "Ops console", "Tactical arch", "Conn/helm", "Ready room"], imageHint: "Bridge of USS Voyager" },
+  engineering: { waypoints: ["Matter/antimatter pods", "Warp core", "EPS conduits", "Damage control", "Auxiliary control"], imageHint: "Main engineering" },
+  astrometrics: { waypoints: ["Stellar cartography", "Sensor array", "Long-range scanners", "Data wall", "Trajectory sim"], imageHint: "Astrometrics lab" },
+  sickbay: { waypoints: ["EMH terminal", "Biobeds", "Surgical bay", "Diagnostic suite", "Quarantine"], imageHint: "Sickbay" },
+  shuttlebay: { waypoints: ["Launch deck", "Maintenance", "Craft storage", "Flight ops", "Security checkpoint"], imageHint: "Shuttle bay" }
+};
+
+const LCARS_STATE_KEY = "lcars_state_all_v2";
+const lcarsState = JSON.parse(localStorage.getItem(LCARS_STATE_KEY) || "{}");
+function saveLCARS(){ localStorage.setItem(LCARS_STATE_KEY, JSON.stringify(lcarsState)); }
+
+function logToConsole(id, msg) {
+  const el = document.querySelector(`#${id} .lcars-console`);
+  if (!el) return;
+  const time = new Date().toLocaleTimeString();
+  el.innerHTML += `[${time}] ${msg}<br/>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+/* Audio bleeps (Web Audio) */
+let audioCtx;
+function beep(freq=880, duration=0.08, vol=0.04){
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.value = freq; gain.gain.value = vol;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    setTimeout(() => { osc.stop(); }, duration*1000);
+  } catch {}
+}
+
+/* Bridge LCARS + Helm control */
+function buildBridgeLCARS() {
+  const id = "lcars-bridge";
+  const html = `
+    <div class="lcars" id="${id}">
+      <div class="lcars-band">
+        <div class="lcars-pad pad1" data-action="setCourse">Set course</div>
+        <div class="lcars-pad pad3" data-action="sensorSweep">Sensor sweep</div>
+        <div class="lcars-pad pad4" data-action="modulateShields">Modulate shields</div>
+        <div class="lcars-pad pad5" data-action="blueAlert">Blue alert</div>
+        <div class="lcars-pad pad2" data-action="redAlert">Red alert</div>
+        <div class="lcars-badge">Conn / Ops / Tactical</div>
+      </div>
+      <div>
+        <div class="lcars-readout">
+          <div class="lcars-row">
+            <div class="lcars-label">Heading</div>
+            <input class="lcars-slider" type="range" min="0" max="359" value="${lcarsState.bridgeHeading ?? 180}" />
+            <span class="lcars-badge" id="bridgeHeadingOut">${lcarsState.bridgeHeading ?? 180}°</span>
+          </div>
+          <div class="lcars-row" style="margin-top:6px;">
+            <div class="lcars-label">Shield freq</div>
+            <input class="lcars-slider" type="range" min="300" max="700" value="${lcarsState.shieldFreq ?? 458}" />
+            <span class="lcars-badge" id="shieldFreqOut">${lcarsState.shieldFreq ?? 458} THz</span>
+          </div>
+        </div>
+
+        <!-- Helm control -->
+        <div class="helm-grid">
+          <div class="helm-joystick" id="helmStick">
+            <div class="nub" id="helmNub"></div>
+          </div>
+          <div class="helm-route"><canvas id="helmCanvas" width="600" height="160"></canvas></div>
+          <div class="helm-readouts">
+            <div class="lcars-label">Impulse %</div>
+            <input id="helmImpulse" type="range" min="0" max="100" value="${lcarsState.impulse ?? 0}" />
+            <div class="lcars-label">Warp factor</div>
+            <input id="helmWarp" type="range" min="0" max="9" step="0.5" value="${lcarsState.warp ?? 0}" />
+            <div class="lcars-label">Autopilot</div>
+            <div class="lcars-toggle"><input id="helmAuto" type="checkbox" ${lcarsState.autopilot ? "checked":""} /><span class="lcars-badge" id="helmAutoOut">${lcarsState.autopilot ? "Engaged" : "Manual"}</span></div>
+            <div class="lcars-label">Collision avoid</div>
+            <div class="lcars-toggle"><input id="helmAvoid" type="checkbox" ${lcarsState.avoid ? "checked":""} /><span class="lcars-badge" id="helmAvoidOut">${lcarsState.avoid ? "On" : "Off"}</span></div>
+          </div>
+        </div>
+
+        <div class="lcars-scope" style="margin-top:8px;">
+          <div class="scan"></div>
+        </div>
+        <div class="lcars-console" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  `;
+  lcarsContainer.innerHTML = html;
+
+  const root = document.getElementById(id);
+  const headingSlider = root.querySelector('input[type="range"]:nth-of-type(1)');
+  const shieldSlider = root.querySelector('input[type="range"]:nth-of-type(2)');
+  const headingOut = root.querySelector('#bridgeHeadingOut');
+  const shieldOut = root.querySelector('#shieldFreqOut');
+  const scope = root.querySelector('.lcars-scope');
+
+  headingSlider.addEventListener('input', () => {
+    lcarsState.bridgeHeading = Number(headingSlider.value);
+    headingOut.textContent = `${lcarsState.bridgeHeading}°`;
+    saveLCARS(); beep(520); drawHelm();
+  });
+  shieldSlider.addEventListener('input', () => {
+    lcarsState.shieldFreq = Number(shieldSlider.value);
+    shieldOut.textContent = `${lcarsState.shieldFreq} THz`;
+    saveLCARS(); beep(260);
+  });
+
+  // Helm parts
+  const helmStick = document.getElementById("helmStick");
+  const helmNub = document.getElementById("helmNub");
+  const helmCanvas = document.getElementById("helmCanvas");
+  const ctx = helmCanvas.getContext("2d");
+  const helmImpulse = document.getElementById("helmImpulse");
+  const helmWarp = document.getElementById("helmWarp");
+  const helmAuto = document.getElementById("helmAuto");
+  const helmAvoid = document.getElementById("helmAvoid");
+  const helmAutoOut = document.getElementById("helmAutoOut");
+  const helmAvoidOut = document.getElementById("helmAvoidOut");
+
+  let dragging = false;
+  let offset = { x: 0, y: 0 }; // -1..1
+  function drawHelm() {
+    ctx.fillStyle = "#0a0e14"; ctx.fillRect(0,0,helmCanvas.width,helmCanvas.height);
+    // Draw route line based on heading and speed
+    const heading = (lcarsState.bridgeHeading ?? 180) * Math.PI / 180;
+    const speed = (lcarsState.warp ?? 0) > 0 ? (lcarsState.warp ?? 0) * 8 : (lcarsState.impulse ?? 0) / 10;
+    const start = { x: 20, y: helmCanvas.height/2 };
+    const end = { x: Math.min(helmCanvas.width-20, start.x + 30 + speed*10*Math.cos(heading)),
+                  y: Math.max(20, Math.min(helmCanvas.height-20, start.y - speed*10*Math.sin(heading))) };
+    ctx.strokeStyle = "#5fe1eb"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.lineTo(end.x,end.y); ctx.stroke();
+    // Obstacles (simple triangles)
+    for (let i=0;i<4;i++){
+      const ox = 120 + i*120 + (lcarsState.autopilot ? 10*Math.sin(i) : 0);
+      const oy = 40 + 30*(i%2) + (lcarsState.avoid ? 10*Math.cos(i) : 0);
+      ctx.fillStyle = "#e9c46a";
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox+16, oy+8); ctx.lineTo(ox, oy+16); ctx.closePath(); ctx.fill();
+      // Avoidance cue
+      if (lcarsState.avoid) {
+        ctx.strokeStyle = "#ff6b6b"; ctx.strokeRect(ox-4, oy-4, 24,24);
+      }
+    }
+  }
+  drawHelm();
+
+  // Joystick drag
+  helmStick.addEventListener("pointerdown", e => { dragging = true; helmStick.setPointerCapture(e.pointerId); beep(600); });
+  helmStick.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const rect = helmStick.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width * 2 - 1; // -1..1
+    const y = (e.clientY - rect.top) / rect.height * 2 - 1;
+    offset.x = Math.max(-1, Math.min(1, x));
+    offset.y = Math.max(-1, Math.min(1, y));
+    helmNub.style.left = `calc(${(offset.x+1)*50}% - 11px)`;
+    helmNub.style.top  = `calc(${(offset.y+1)*50}% - 11px)`;
+    // Map X to heading delta, Y to fine speed adjust
+    lcarsState.bridgeHeading = Math.round(((offset.x+1)/2)*359);
+    headingSlider.value = lcarsState.bridgeHeading; headingOut.textContent = `${lcarsState.bridgeHeading}°`;
+    const fineImpulse = Math.round(((1 - (offset.y+1)/2))*100);
+    lcarsState.impulse = fineImpulse; helmImpulse.value = fineImpulse;
+    saveLCARS(); drawHelm();
+  });
+  helmStick.addEventListener("pointerup", e => { dragging = false; beep(300); });
+
+  helmImpulse.addEventListener("input", () => {
+    lcarsState.impulse = Number(helmImpulse.value); saveLCARS(); beep(520); drawHelm();
+  });
+  helmWarp.addEventListener("input", () => {
+    lcarsState.warp = Number(helmWarp.value); saveLCARS(); beep(720); drawHelm();
+  });
+  helmAuto.addEventListener("change", () => {
+    lcarsState.autopilot = helmAuto.checked; saveLCARS();
+    helmAutoOut.textContent = lcarsState.autopilot ? "Engaged" : "Manual"; beep(420);
+    if (lcarsState.autopilot) {
+      // Nudge heading toward 90° (example), speed toward Warp 5
+      lcarsState.bridgeHeading = 90; headingSlider.value = 90; headingOut.textContent = "90°";
+      lcarsState.warp = 5; helmWarp.value = 5;
+      drawHelm(); logToConsole(id, "Autopilot set: heading 090, warp 5.");
+    }
+  });
+  helmAvoid.addEventListener("change", () => {
+    lcarsState.avoid = helmAvoid.checked; saveLCARS();
+    helmAvoidOut.textContent = lcarsState.avoid ? "On" : "Off"; beep(380); drawHelm();
+    if (lcarsState.avoid) logToConsole(id, "Collision avoidance active.");
+  });
+
+  // LCARS actions
+  root.querySelectorAll('.lcars-pad').forEach(p => {
+    p.addEventListener('click', () => {
+      const act = p.dataset.action; beep(880);
+      if (act === "setCourse") { logToConsole(id, `Course set: heading ${lcarsState.bridgeHeading ?? 180}°, impulse ${lcarsState.impulse ?? 0}% / warp ${lcarsState.warp ?? 0}.`); blipScope(scope, 6); }
+      else if (act === "sensorSweep") { logToConsole(id, "Initiating wideband sensor sweep…"); blipScope(scope, 12); }
+      else if (act === "modulateShields") { logToConsole(id, `Modulating shields to ${lcarsState.shieldFreq ?? 458} THz.`); }
+      else if (act === "redAlert") { document.body.style.boxShadow = "inset 0 0 0 4px var(--danger)"; logToConsole(id, "RED ALERT! Battle stations."); }
+      else if (act === "blueAlert") { document.body.style.boxShadow = "inset 0 0 0 4px var(--accent)"; logToConsole(id, "Blue alert. Atmospheric operations."); }
+    });
+  });
+}
+
+/* Engineering LCARS */
+function buildEngineeringLCARS() {
+  const id = "lcars-engineering";
+  const core = lcarsState.coreStability ?? 72;
+  const epsA = lcarsState.epsA ?? 35, epsB = lcarsState.epsB ?? 55, epsC = lcarsState.epsC ?? 10;
+  const html = `
+    <div class="lcars" id="${id}">
+      <div class="lcars-band">
+        <div class="lcars-pad pad3" data-action="balanceEPS">Balance EPS</div>
+        <div class="lcars-pad pad1" data-action="corePulse">Pulse warp core</div>
+        <div class="lcars-pad pad2" data-action="purgeCoolant">Purge coolant</div>
+        <div class="lcars-pad pad5" data-action="auxPower">Auxiliary power</div>
+        <div class="lcars-badge">Warp core / EPS / DC</div>
+      </div>
+      <div>
+        <div class="lcars-readout">
+          <div class="lcars-row"><div class="lcars-label">Core stability</div><input class="lcars-slider" type="range" min="0" max="100" value="${core}" /><span class="lcars-badge" id="coreOut">${core}%</span></div>
+          <div class="lcars-row" style="margin-top:6px;"><div class="lcars-label">EPS A</div><input class="lcars-slider" type="range" min="0" max="100" value="${epsA}" /><span class="lcars-badge" id="epsAOut">${epsA}%</span></div>
+          <div class="lcars-row" style="margin-top:6px;"><div class="lcars-label">EPS B</div><input class="lcars-slider" type="range" min="0" max="100" value="${epsB}" /><span class="lcars-badge" id="epsBOut">${epsB}%</span></div>
+          <div class="lcars-row" style="margin-top:6px;"><div class="lcars-label">EPS C</div><input class="lcars-slider" type="range" min="0" max="100" value="${epsC}" /><span class="lcars-badge" id="epsCOut">${epsC}%</span></div>
+        </div>
+        <div class="lcars-console" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  `;
+  lcarsContainer.innerHTML = html;
+
+  const root = document.getElementById(id);
+  const sliders = root.querySelectorAll('input[type="range"]');
+  const [coreS, A, B, C] = sliders;
+  const coreOut = root.querySelector('#coreOut');
+  const epsAOut = root.querySelector('#epsAOut');
+  const epsBOut = root.querySelector('#epsBOut');
+  const epsCOut = root.querySelector('#epsCOut');
+
+  coreS.addEventListener('input', () => { lcarsState.coreStability = Number(coreS.value); coreOut.textContent = `${coreS.value}%`; saveLCARS(); beep(480); });
+  A.addEventListener('input', () => { lcarsState.epsA = Number(A.value); epsAOut.textContent = `${A.value}%`; saveLCARS(); beep(420); });
+  B.addEventListener('input', () => { lcarsState.epsB = Number(B.value); epsBOut.textContent = `${B.value}%`; saveLCARS(); beep(420); });
+  C.addEventListener('input', () => { lcarsState.epsC = Number(C.value); epsCOut.textContent = `${C.value}%`; saveLCARS(); beep(420); });
+
+  root.querySelectorAll('.lcars-pad').forEach(p => {
+    p.addEventListener('click', () => {
+      const act = p.dataset.action; beep(760);
+      if (act === "balanceEPS") {
+        const avg = Math.round(((lcarsState.epsA ?? 35) + (lcarsState.epsB ?? 55) + (lcarsState.epsC ?? 10)) / 3);
+        lcarsState.epsA = lcarsState.epsB = lcarsState.epsC = avg; saveLCARS();
+        A.value = B.value = C.value = avg; epsAOut.textContent = epsBOut.textContent = epsCOut.textContent = `${avg}%`;
+        logToConsole(id, `EPS distribution balanced to ${avg}%.`);
+      } else if (act === "corePulse") {
+        const before = lcarsState.coreStability ?? 72, after = Math.min(100, before + 5);
+        lcarsState.coreStability = after; saveLCARS();
+        coreS.value = after; coreOut.textContent = `${after}%`;
+        logToConsole(id, `Warp core pulsed. Stability increased from ${before}% to ${after}%.`);
+      } else if (act === "purgeCoolant") {
+        const after = Math.max(0, (lcarsState.coreStability ?? 72) - 12);
+        lcarsState.coreStability = after; saveLCARS();
+        coreS.value = after; coreOut.textContent = `${after}%`;
+        logToConsole(id, `Coolant purged. Stability now ${after}%.`);
+      } else if (act === "auxPower") {
+        const bump = 3;
+        lcarsState.epsA = Math.min(100, (lcarsState.epsA ?? 35) + bump);
+        lcarsState.epsB = Math.min(100, (lcarsState.epsB ?? 55) + bump);
+        lcarsState.epsC = Math.min(100, (lcarsState.epsC ?? 10) + bump);
+        saveLCARS();
+        A.value = lcarsState.epsA; B.value = lcarsState.epsB; C.value = lcarsState.epsC;
+        epsAOut.textContent = `${lcarsState.epsA}%`; epsBOut.textContent = `${lcarsState.epsB}%`; epsCOut.textContent = `${lcarsState.epsC}%`;
+        logToConsole(id, "Auxiliary power routed to EPS channels.");
+      }
+    });
+  });
+}
+
+/* Astrometrics LCARS with canvas map */
+function buildAstrometricsLCARS() {
+  const id = "lcars-astrometrics";
+  const html = `
+    <div class="lcars" id="${id}">
+      <div class="lcars-band">
+        <div class="lcars-pad pad4" data-action="zoomIn">Zoom in</div>
+        <div class="lcars-pad pad4" data-action="zoomOut">Zoom out</div>
+        <div class="lcars-pad pad3" data-action="lockTarget">Lock target</div>
+        <div class="lcars-pad pad5" data-action="plotTrajectory">Plot trajectory</div>
+        <div class="lcars-badge">Cartography / Sensors</div>
+      </div>
+      <div>
+        <div class="lcars-scope" style="height:200px;">
+          <canvas width="600" height="200" style="width:100%; height:100%;"></canvas>
+        </div>
+        <div class="lcars-readout" style="margin-top:8px;">
+          <div class="lcars-row"><div class="lcars-label">Zoom</div><span class="lcars-badge" id="astroZoomOut">${(lcarsState.astroZoom ?? 1).toFixed(2)}x</span></div>
+          <div class="lcars-row" style="margin-top:6px;"><div class="lcars-label">Target</div><span class="lcars-badge" id="astroTargetOut">${lcarsState.astroTarget ?? "—"}</span></div>
+        </div>
+        <div class="lcars-console" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  `;
+  lcarsContainer.innerHTML = html;
+
+  const root = document.getElementById(id);
+  const canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  let zoom = lcarsState.astroZoom ?? 1;
+  let ox = lcarsState.astroOX ?? 0, oy = lcarsState.astroOY ?? 0;
+
+  function drawMap() {
+    ctx.fillStyle = "#0a0e14"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle = "#162030"; ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 30) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+    for (let y = 0; y < canvas.height; y += 30) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); }
+    const stars = 60;
+    for (let i=0;i<stars;i++){
+      const sx = (Math.sin(i*12.9898)*43758.5453)%1;
+      const sy = (Math.cos(i*78.233)*15731.743)%1;
+      const x = ((sx*canvas.width)+ox*zoom)%(canvas.width);
+      const y = ((sy*canvas.height)+oy*zoom)%(canvas.height);
+      ctx.fillStyle = i%12===0 ? "#5fe1eb" : "#a8dadc";
+      ctx.fillRect(x, y, 2, 2);
+    }
+    if (lcarsState.astroTarget) {
+      ctx.strokeStyle = "#ffcc66"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(canvas.width/2, canvas.height/2, 20, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+  drawMap();
+
+  let dragging = false, last = null;
+  canvas.addEventListener('mousedown', e => { dragging = true; last = {x: e.offsetX, y: e.offsetY}; beep(600); });
+  canvas.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const dx = e.offsetX - last.x, dy = e.offsetY - last.y; last = {x:e.offsetX, y:e.offsetY};
+    ox += dx; oy += dy; lcarsState.astroOX = ox; lcarsState.astroOY = oy; saveLCARS(); drawMap();
+  });
+  canvas.addEventListener('mouseup', () => { dragging = false; beep(300); });
+  canvas.addEventListener('mouseleave', () => dragging = false);
+
+  root.querySelectorAll('.lcars-pad').forEach(p => {
+    p.addEventListener('click', () => {
+      const act = p.dataset.action; beep(700);
+      if (act === "zoomIn") { zoom = Math.min(4, (zoom*1.2)); lcarsState.astroZoom = zoom; saveLCARS(); root.querySelector('#astroZoomOut').textContent = `${zoom.toFixed(2)}x`; drawMap(); logToConsole(id,"Zoom increased."); }
+      else if (act === "zoomOut") { zoom = Math.max(0.5, (zoom/1.2)); lcarsState.astroZoom = zoom; saveLCARS(); root.querySelector('#astroZoomOut').textContent = `${zoom.toFixed(2)}x`; drawMap(); logToConsole(id,"Zoom decreased."); }
+      else if (act === "lockTarget") { lcarsState.astroTarget = "Delta Quadrant contact"; saveLCARS(); root.querySelector('#astroTargetOut').textContent = lcarsState.astroTarget; logToConsole(id,"Target locked."); drawMap(); }
+      else if (act === "plotTrajectory") { logToConsole(id,"Trajectory plotted to nearest safe waypoint."); }
+    });
+  });
+}
+
+/* Sickbay LCARS */
+function buildSickbayLCARS() {
+  const id = "lcars-sickbay";
+  const hr = lcarsState.hr ?? 78, bp = lcarsState.bp ?? 118, o2 = lcarsState.o2 ?? 97;
+  const html = `
+    <div class="lcars" id="${id}">
+      <div class="lcars-band">
+        <div class="lcars-pad pad4" data-action="emhOnline">EMH online</div>
+        <div class="lcars-pad pad1" data-action="triage">Triage protocol</div>
+        <div class="lcars-pad pad5" data-action="isolate">Initiate quarantine</div>
+        <div class="lcars-badge">EMH / Vitals / Triage</div>
+      </div>
+      <div>
+        <div class="lcars-readout">
+          <div class="lcars-row"><div class="lcars-label">Heart rate</div><input class="lcars-slider" type="range" min="40" max="160" value="${hr}" /><span class="lcars-badge" id="hrOut">${hr} bpm</span></div>
+          <div class="lcars-row" style="margin-top:6px;"><div class="lcars-label">Blood pressure</div><input class="lcars-slider" type="range" min="80" max="180" value="${bp}" /><span class="lcars-badge" id="bpOut">${bp} mmHg</span></div>
+          <div class="lcars-row" style="margin-top:6px;"><div class="lcars-label">Oxygen sat</div><input class="lcars-slider" type="range" min="70" max="100" value="${o2}" /><span class="lcars-badge" id="o2Out">${o2}%</span></div>
+        </div>
+        <div class="lcars-console" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  `;
+  lcarsContainer.innerHTML = html;
+
+  const root = document.getElementById(id);
+  const sliders = root.querySelectorAll('input[type="range"]');
+  const [hrS, bpS, o2S] = sliders;
+  const hrOut = root.querySelector('#hrOut'), bpOut = root.querySelector('#bpOut'), o2Out = root.querySelector('#o2Out');
+
+  hrS.addEventListener('input', () => { lcarsState.hr = Number(hrS.value); hrOut.textContent = `${lcarsState.hr} bpm`; saveLCARS(); beep(500); });
+  bpS.addEventListener('input', () => { lcarsState.bp = Number(bpS.value); bpOut.textContent = `${lcarsState.bp} mmHg`; saveLCARS(); beep(440); });
+  o2S.addEventListener('input', () => { lcarsState.o2 = Number(o2S.value); o2Out.textContent = `${lcarsState.o2}%`; saveLCARS(); beep(360); });
+
+  root.querySelectorAll('.lcars-pad').forEach(p => {
+    p.addEventListener('click', () => {
+      const act = p.dataset.action; beep(700);
+      if (act === "emhOnline") logToConsole(id, "EMH activated. Please state the nature of the medical emergency.");
+      else if (act === "triage") logToConsole(id, "Triage protocol engaged: stabilize → diagnose → treat.");
+      else if (act === "isolate") logToConsole(id, "Quarantine fields active. Access restricted.");
+    });
+  });
+}
+
+/* Shuttle Bay LCARS */
+function buildShuttleBayLCARS() {
+  const id = "lcars-shuttlebay";
+  const throttle = lcarsState.throttle ?? 0;
+  const doors = lcarsState.bayDoors ?? false;
+  const html = `
+    <div class="lcars" id="${id}">
+      <div class="lcars-band">
+        <div class="lcars-pad pad1" data-action="preflight">Preflight check</div>
+        <div class="lcars-pad pad3" data-action="toggleDoors">${doors ? "Close bay doors" : "Open bay doors"}</div>
+        <div class="lcars-pad pad2" data-action="launch">Launch craft</div>
+        <div class="lcars-badge">Flight ops</div>
+      </div>
+      <div>
+        <div class="lcars-readout">
+          <div class="lcars-row"><div class="lcars-label">Impulse throttle</div><input class="lcars-slider" type="range" min="0" max="100" value="${throttle}" /><span class="lcars-badge" id="thrOut">${throttle}%</span></div>
+          <div class="lcars-row" style="margin-top:6px;">
+            <div class="lcars-label">Bay doors</div>
+            <div class="lcars-toggle"><input type="checkbox" ${doors ? "checked":""} /><span class="lcars-badge" id="doorsOut">${doors ? "Open" : "Closed"}</span></div>
+          </div>
+        </div>
+        <div class="lcars-console" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  `;
+  lcarsContainer.innerHTML = html;
+
+  const root = document.getElementById(id);
+  const thr = root.querySelector('input[type="range"]');
+  const thrOut = root.querySelector('#thrOut');
+  const doorsChk = root.querySelector('input[type="checkbox"]');
+  const doorsOut = root.querySelector('#doorsOut');
+
+  thr.addEventListener('input', () => { lcarsState.throttle = Number(thr.value); thrOut.textContent = `${lcarsState.throttle}%`; saveLCARS(); beep(520); });
+  doorsChk.addEventListener('change', () => { lcarsState.bayDoors = doorsChk.checked; doorsOut.textContent = lcarsState.bayDoors ? "Open" : "Closed"; saveLCARS(); beep(400); });
+
+  root.querySelectorAll('.lcars-pad').forEach(p => {
+    p.addEventListener('click', () => {
+      const act = p.dataset.action; beep(760);
+      if (act === "preflight") logToConsole(id, "Preflight complete. All systems nominal.");
+      else if (act === "toggleDoors") { lcarsState.bayDoors = !lcarsState.bayDoors; saveLCARS();
+        doorsChk.checked = lcarsState.bayDoors; doorsOut.textContent = lcarsState.bayDoors ? "Open":"Closed";
+        p.textContent = lcarsState.bayDoors ? "Close bay doors" : "Open bay doors";
+        logToConsole(id, `Bay doors ${lcarsState.bayDoors ? "opened" : "closed"}.`);
+      }
+      else if (act === "launch") {
+        if (!lcarsState.bayDoors) { logToConsole(id, "Launch denied. Bay doors closed."); return; }
+        if ((lcarsState.throttle ?? 0) < 10) { logToConsole(id, "Increase throttle above 10% to launch."); return; }
+        logToConsole(id, "Launch sequence initiated. Clear skies.");
+      }
+    });
+  });
+}
+
+/* Scope blips */
+function blipScope(scope, count=6) {
+  scope.querySelectorAll('.contact').forEach(c => c.remove());
+  const rect = scope.getBoundingClientRect();
+  for (let i=0;i<count;i++){
+    const c = document.createElement('div');
+    c.className = 'contact';
+    c.style.left = `${Math.random()*(rect.width-6)}px`;
+    c.style.top = `${Math.random()*(rect.height-6)}px`;
+    scope.appendChild(c);
+    c.animate([{ transform:'scale(1)', opacity:1 }, { transform:'scale(1.4)', opacity:0.4 }], { duration: 1200, iterations: 1 });
+  }
+}
+
+/* Build terminal per station */
+function renderLCARS(station) {
+  if (station === "bridge") buildBridgeLCARS();
+  else if (station === "engineering") buildEngineeringLCARS();
+  else if (station === "astrometrics") buildAstrometricsLCARS();
+  else if (station === "sickbay") buildSickbayLCARS();
+  else if (station === "shuttlebay") buildShuttleBayLCARS();
+}
+
+/* Station switching */
+function setStation(station) {
+  voyagerStatus.textContent = `Station: ${station}`;
+  tourMap.querySelectorAll(".tour-cell").forEach(c => c.classList.toggle("active", c.dataset.cell === station));
+  const wp = VOYAGER_STATIONS[station]?.waypoints || [];
+  waypointsEl.innerHTML = ""; wp.forEach(w => { const el = document.createElement("div"); el.className = "waypoint"; el.textContent = w; waypointsEl.appendChild(el); });
+  voyagerImage.alt = VOYAGER_STATIONS[station]?.imageHint || "Voyager station";
+  fetchVoyagerImage(station).then(src => { if (src) voyagerImage.src = src; }).catch(() => voyagerImage.removeAttribute("src"));
+  renderLCARS(station);
+}
+
+/* Bind controls and SVG hotspots */
+document.querySelectorAll(".tour-controls button").forEach(btn => btn.addEventListener("click", () => setStation(btn.dataset.station)));
+tourMap.querySelectorAll(".tour-cell").forEach(cell => cell.addEventListener("click", () => setStation(cell.dataset.cell)));
+deckSVG.querySelectorAll(".hotspot").forEach(h => h.addEventListener("click", () => setStation(h.dataset.station)));
+
+/* Voyager images via Memory Alpha */
+async function fetchVoyagerImage(station) {
+  const q = `USS Voyager ${station}`;
+  const items = await fandomSearch(q);
+  if (!items.length) return null;
+  const title = items[0]?.title;
+  const imgs = await fandomPageImages(title);
+  return imgs[0] || null;
+}
+
+/* ——— Voice briefings (Web Speech API) ——— */
+const voiceSelect = document.getElementById("voiceSelect");
+const btnStopVoice = document.getElementById("btnStopVoice");
+const voiceStatus = document.getElementById("voiceStatus");
+let voices = [];
+function loadVoices(){
+  voices = window.speechSynthesis.getVoices();
+  voiceSelect.innerHTML = "";
+  voices.forEach(v => { const opt = document.createElement("option"); opt.value = v.name; opt.textContent = `${v.name} — ${v.lang}`; voiceSelect.appendChild(opt); });
+  voiceStatus.textContent = voices.length ? "Voices loaded." : "No voices available.";
+}
+loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices;
+function speak(text, opts = {}) {
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const selected = voices.find(v => v.name === voiceSelect.value);
+  if (selected) u.voice = selected;
+  u.rate = opts.rate ?? 1.0; u.pitch = opts.pitch ?? 1.0; u.volume = opts.volume ?? 1.0;
+  window.speechSynthesis.speak(u);
+}
+btnStopVoice.addEventListener("click", () => window.speechSynthesis.cancel());
+const VOYAGER_BRIEFINGS = {
+  janeway: (station) => `Captain Janeway. Welcome to ${station}. Keep your crew focused; the Delta Quadrant is unforgiving.`,
+  chakotay: (station) => `Commander Chakotay. ${station} thrives on teamwork. Read the room; act with purpose.`,
+  tuvok: (station) => `Lieutenant Tuvok. Discipline in ${station} is non-negotiable. Logic counters chaos.`,
+  paris: (station) => `Tom Paris. ${station} is finesse and feedback. Smooth hands, clear heads.`,
+  torres: (station) => `B'Elanna Torres. If ${station} rattles, find the fault. Respect the machinery.`,
+  kim: (station) => `Ensign Kim. Document everything in ${station}. Verification prevents surprises.`,
+  seven: (station) => `Seven of Nine. Efficiency in ${station} will be maintained. Redundant tasks will be removed.`,
+  doctor: (station) => `Emergency Medical Hologram online. In ${station}, triage: stabilize, diagnose, treat.`,
+  neelix: (station) => `Neelix. ${station} runs better with high morale. Don't underestimate comfort.`
+};
+function playBriefing(id) {
+  const active = tourMap.querySelector(".tour-cell.active")?.dataset.cell || "this station";
+  const line = VOYAGER_BRIEFINGS[id]?.(active) || "Welcome aboard.";
+  const settings = { rate: id === "seven" ? 0.95 : id === "paris" ? 1.05 : 1.0, pitch: id === "tuvok" ? 0.85 : id === "doctor" ? 1.05 : 1.0, volume: 1.0 };
+  speak(line, settings);
+}
+document.querySelectorAll("button[data-voice]").forEach(btn => btn.addEventListener("click", () => playBriefing(btn.dataset.voice)));
+
+/* ——— Turbolift system ——— */
+const liftCar = document.getElementById("liftCar");
+const liftDoor = document.getElementById("liftDoor");
+const liftStatus = document.getElementById("liftStatus");
+const liftConsole = document.getElementById("liftConsole");
+const liftDeckY = { "Deck 1": 24, "Deck 2": 48, "Deck 5": 96, "Deck 6": 112, "Deck 11": 160, "Deck 13": 188 };
+let currentDeck = "Deck 1";
+function liftLog(msg){ const time = new Date().toLocaleTimeString(); liftConsole.innerHTML += `[${time}] ${msg}<br/>`; liftConsole.scrollTop = liftConsole.scrollHeight; }
+function moveLiftToDeck(deck) {
+  if (!liftDeckY[deck]) { liftLog(`Invalid deck: ${deck}.`); return; }
+  // Close door
+  liftDoor.style.animation = "doorSlide 0.6s forwards"; beep(300);
+  setTimeout(() => {
+    // Move car
+    const targetY = liftDeckY[deck];
+    const currentY = parseInt(liftCar.style.top || 24, 10);
+    const duration = Math.max(600, Math.abs(targetY - currentY) * 10);
+    liftStatus.textContent = `Moving to ${deck}…`;
+    liftCar.animate([{ top: `${currentY}px` }, { top: `${targetY}px` }], { duration, fill: "forwards" }).onfinish = () => {
+      liftCar.style.top = `${targetY}px`;
+      currentDeck = deck;
+      // Open door
+      liftDoor.style.animation = ""; liftDoor.style.transform = "translateX(0)"; // reset
+      liftDoor.animate([{ transform: "translateX(-50%)" }, { transform: "translateX(0)" }], { duration: 500, fill: "forwards" });
+      liftStatus.textContent = `Lift arrived at ${deck}.`;
+      liftLog(`Arrived at ${deck}.`);
+      beep(600);
+    };
+  }, 600);
+}
+function moveLiftToStation(station) {
+  const deckMap = { bridge: "Deck 1", sickbay: "Deck 5", astrometrics: "Deck 6", engineering: "Deck 11", shuttlebay: "Deck 13" };
+  const deck = deckMap[station] || "Deck 1";
+  moveLiftToDeck(deck);
+  // After arrival, switch tour station
+  setTimeout(() => setStation(station), 1400);
+}
+
+// Bind deck pads
+document.querySelectorAll("#turbolift .lcars-pad[data-deck]").forEach(p => {
+  p.addEventListener("click", () => moveLiftToDeck(p.dataset.deck));
+});
+// Bind station shortcuts
+document.querySelectorAll("#turbolift .lcars-pad[data-target]").forEach(p => {
+  p.addEventListener("click", () => moveLiftToStation(p.dataset.target));
+});
+
+/* ——— Auto-init ——— */
+window.addEventListener("load", () => {
+  cacheStatus.textContent = `Cache ready: ${Object.keys(cache).length} entities.`;
+  if (settings.autoRefresh) {
+    const preload = ["Martok", "USS Voyager", "Kathryn Janeway", "Seven of Nine"];
+    preload.forEach(async t => { try { const page = await fandomPageDetail(t); const images = await fandomPageImages(t); cache[t] = { page, images, ts: Date.now() }; } catch {} });
+    saveCache();
+    cacheStatus.textContent = `Preloaded ${Object.keys(cache).length} entities.`;
+  }
+  setStation("bridge");
+  openDetail("Martok");
+});
+</script>
+</body>
+</html>

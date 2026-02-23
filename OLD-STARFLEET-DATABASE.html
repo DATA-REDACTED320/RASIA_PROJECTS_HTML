@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Starfleet Database - Win 2.1 Style</title>
+<style>
+/* ===========================
+   GLOBAL / WINDOW 2.1 FEEL
+   =========================== */
+body {
+    margin: 0;
+    padding: 0;
+    background: #bfbfbf;
+    color: #000000;
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+}
+
+/* Center "desktop" without flexbox */
+#desktop-wrapper {
+    width: 100%;
+    text-align: center;
+}
+
+#desktop {
+    display: inline-block;
+    width: 960px;
+    height: 640px;
+    border: 2px solid #000000;
+    background: #c0c0c0;
+    margin-top: 20px;
+    box-shadow: 3px 3px 0 #000000;
+    position: relative;
+    overflow: hidden;
+}
+
+/* ===========================
+   TITLE BAR + MENU
+   =========================== */
+.title-bar {
+    background: #000000;
+    color: #ffffff;
+    padding: 2px 6px;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.title-bar-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.title-buttons {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.title-button {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 1px solid #ffffff;
+    text-align: center;
+    line-height: 12px;
+    font-size: 10px;
+    margin-left: 2px;
+}
+
+.menu-bar {
+    background: #dfdfdf;
+    border-bottom: 1px solid #000000;
+    padding: 2px 6px;
+    font-size: 12px;
+}
+
+.menu-item {
+    display: inline-block;
+    margin-right: 12px;
+    cursor: default;
+}
+
+/* ===========================
+   "AGED" MONOCHROME LOOK
+   =========================== */
+.aged-dither-bg {
+    background-image:
+        linear-gradient(45deg, #c0c0c0 25%, #ffffff 25%, #ffffff 50%, #c0c0c0 50%, #c0c0c0 75%, #ffffff 75%, #ffffff 100%);
+    background-size: 4px 4px;
+}
+
+/* Fake CRT scanlines */
+.crt-scanlines {
+    background-image: linear-gradient(to bottom, rgba(0,0,0,0.10) 1px, transparent 1px);
+    background-size: 100% 3px;
+}
+
+/* ===========================
+   CONTENT AREA
+   =========================== */
+.window-content {
+    padding: 6px;
+    height: 580px;
+    box-sizing: border-box;
+}
+
+/* Simple box borders */
+.box {
+    border: 1px solid #000000;
+    padding: 3px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    background-color: #f9f9f9;
+}
+
+/* ===========================
+   SPLIT LAYOUT VIA TABLES
+   =========================== */
+.split-table {
+    width: 100%;
+    height: 420px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 1px solid #000000;
+    background-color: #ffffff;
+}
+
+.split-table td {
+    vertical-align: top;
+}
+
+/* Pane headers */
+.pane-header {
+    background: #000000;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 12px;
+    padding: 2px 4px;
+    text-transform: uppercase;
+}
+
+/* Navigation column */
+.nav-col {
+    width: 40%;
+    border-right: 1px solid #000000;
+    background-color: #f2f2f2;
+    font-size: 11px;
+}
+
+/* Detail column */
+.detail-col {
+    padding: 4px;
+    font-size: 12px;
+}
+
+/* Nav sections */
+.nav-section-title {
+    font-size: 11px;
+    font-weight: bold;
+    margin: 4px 4px 2px 4px;
+    text-transform: uppercase;
+    border-bottom: 1px solid #000000;
+}
+
+.nav-list {
+    margin: 0 4px 4px 4px;
+    padding-left: 0;
+    list-style-type: none;
+}
+
+.nav-list li {
+    padding: 1px 0;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.nav-active {
+    background: #000000;
+    color: #ffffff;
+}
+
+/* Detail sections */
+.detail-section {
+    margin-bottom: 8px;
+    border-bottom: 1px dotted #000000;
+    padding-bottom: 4px;
+}
+
+.detail-section-last {
+    border-bottom: none;
+}
+
+.detail-label {
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-bottom: 1px;
+}
+
+/* Old-school data tables */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+.data-table th,
+.data-table td {
+    border: 1px solid #000000;
+    padding: 2px 3px;
+}
+
+/* Scroll hint */
+.scroll-hint {
+    font-size: 10px;
+    text-align: right;
+    border-top: 1px solid #000000;
+    margin-top: 4px;
+    padding-top: 2px;
+}
+
+/* Footer / status bar */
+.footer-text {
+    font-size: 11px;
+    margin-top: 4px;
+    padding-top: 2px;
+    border-top: 1px solid #000000;
+}
+
+.status-bar {
+    height: 18px;
+    border-top: 1px solid #000000;
+    background: #dfdfdf;
+    padding: 1px 4px;
+    font-size: 11px;
+}
+
+.status-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+/* Slightly “noisy” text effect */
+.aged-text {
+    letter-spacing: 0.02em;
+}
+
+/* ===========================
+   OVERLAY WINDOWS (HELP, CONSOLE, BOOT)
+   =========================== */
+.overlay {
+    position: absolute;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 70%;
+    border: 2px solid #000000;
+    background: #c0c0c0;
+    box-shadow: 3px 3px 0 #000000;
+    z-index: 50;
+    display: none;
+}
+
+.overlay-title-bar {
+    background: #000000;
+    color: #ffffff;
+    padding: 2px 4px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.overlay-content {
+    padding: 6px;
+    font-size: 12px;
+    background: #f4f4f4;
+}
+
+/* Close button bar */
+.overlay-button-row {
+    text-align: right;
+    margin-top: 6px;
+}
+
+.btn {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid #000000;
+    background: #dfdfdf;
+    font-size: 11px;
+    cursor: default;
+}
+
+/* ===========================
+   BOOT / SPLASH SCREEN
+   =========================== */
+.boot-overlay {
+    background: #000000;
+    color: #ffffff;
+    width: 80%;
+}
+
+.boot-content {
+    font-size: 12px;
+    font-family: "Courier New", monospace;
+    padding: 8px;
+}
+
+/* ===========================
+   COMMAND CONSOLE
+   =========================== */
+.console-overlay {
+    background: #000000;
+    color: #ffffff;
+}
+
+.console-content {
+    padding: 6px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+}
+
+.console-window {
+    border: 1px solid #ffffff;
+    padding: 4px;
+    height: 220px;
+    overflow-y: auto;
+    background: #000000;
+    color: #ffffff;
+    white-space: pre;
+}
+
+/* ===========================
+   GETTING STARTED PANEL
+   =========================== */
+.getting-started-table {
+    width: 100%;
+    border: 1px solid #000000;
+    background: #f4f4f4;
+    margin-bottom: 6px;
+    border-collapse: collapse;
+}
+
+.getting-started-header {
+    background: #000000;
+    color: #ffffff;
+    font-weight: bold;
+    padding: 3px;
+    font-size: 12px;
+}
+
+.getting-started-body {
+    padding: 6px;
+    font-size: 12px;
+}
+</style>
+</head>
+<body class="aged-dither-bg crt-scanlines">
+<div id="desktop-wrapper">
+    <div id="desktop">
+        <!-- ================= TITLE BAR ================= -->
+        <div class="title-bar">
+            <table class="title-bar-table">
+                <tr>
+                    <td class="aged-text">
+                        STARFLEET DATABASE - LCARS / WINDOWS 2.1 BRIDGE
+                    </td>
+                    <td class="title-buttons">
+                        <span class="title-button">_</span>
+                        <span class="title-button">&#9633;</span>
+                        <span class="title-button">X</span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- ================= MENU BAR ================= -->
+        <div class="menu-bar aged-text">
+            <span class="menu-item"><u>F</u>ile</span>
+            <span class="menu-item"><u>E</u>dit</span>
+            <span class="menu-item"><u>D</u>atabase</span>
+            <span class="menu-item"><u>V</u>iew</span>
+            <span class="menu-item" onclick="showConsoleOverlay()"><u>T</u>ools</span>
+            <span class="menu-item" onclick="showBootOverlay()"><u>S</u>ystem</span>
+            <span class="menu-item" onclick="showHelpOverlay()"><u>H</u>elp</span>
+        </div>
+
+        <!-- ================= CONTENT ================= -->
+        <div class="window-content">
+            <div class="box aged-text">
+                STARFLEET CENTRAL ARCHIVE &gt; UNITED FEDERATION OF PLANETS &gt; ERA: TNG / VOY &gt; ACCESS: READ-ONLY
+            </div>
+
+            <!-- ================= GETTING STARTED PANEL ================= -->
+            <table class="getting-started-table">
+                <tr>
+                    <td class="getting-started-header">
+                        GETTING STARTED — TIPS &amp; TRICKS
+                    </td>
+                </tr>
+                <tr>
+                    <td class="getting-started-body aged-text">
+                        <b>Navigation:</b><br>
+                        • Use the left-side lists to browse Engineering or Medical categories.<br>
+                        • Active items appear highlighted in monochrome inverse mode.<br>
+                        • Scroll indicators (▲) show when more records are available.<br><br>
+
+                        <b>Database Structure:</b><br>
+                        • Engineering and Medical archives are split 50/50 for clarity.<br>
+                        • Each record includes ID, category, summary, specs, and cross-references.<br>
+                        • Tables use simplified LCARS-style formatting adapted to Windows 2.1 constraints.<br><br>
+
+                        <b>Interface Tips:</b><br>
+                        • This UI simulates an aged CRT: scanlines and dithering are intentional.<br>
+                        • Resize your browser window for a more “authentic” 640×480 feel.<br>
+                        • Text spacing is slightly irregular to mimic early HTML rendering quirks.<br><br>
+
+                        <b>Starfleet Usage Notes:</b><br>
+                        • Engineering data follows TNG/VOY-era standards for warp, impulse, and SIF systems.<br>
+                        • Medical data includes species baselines, sickbay protocols, and EMH references.<br>
+                        • Cross-links help you jump between related technical and medical topics.<br><br>
+
+                        <b>Pro Tip:</b><br>
+                        • Treat this interface like a hybrid LCARS terminal running on a 1980s workstation.
+                          It’s intentionally “retro-future” — half Starfleet, half Windows 2.1.
+                    </td>
+                </tr>
+            </table>
+
+            <!-- SPLIT: LEFT = ENGINEERING, RIGHT = MEDICAL -->
+            <table class="split-table">
+                <tr>
+                    <!-- ================= LEFT PANE: ENGINEERING ================= -->
+                    <td>
+                        <div class="pane-header aged-text">
+                            STARFLEET ENGINEERING DATABASE (TNG / VOY)
+                        </div>
+                        <table style="width:100%; height:100%; border-collapse:collapse;">
+                            <tr>
+                                <!-- Navigation -->
+                                <td class="nav-col">
+                                    <div class="nav-section-title">Sub-index</div>
+                                    <ul class="nav-list">
+                                        <li class="nav-active">Warp Propulsion</li>
+                                        <li>Impulse Drives</li>
+                                        <li>Power Systems</li>
+                                        <li>Structural Integrity</li>
+                                        <li>Deflector &amp; Shields</li>
+                                        <li>Transporter Systems</li>
+                                        <li>Computational Systems</li>
+                                        <li>Holotechnology</li>
+                                        <li>LCARS Standards</li>
+                                        <li>Maintenance Schedules</li>
+                                    </ul>
+
+                                    <div class="nav-section-title">Reference Frames</div>
+                                    <ul class="nav-list">
+                                        <li>Galaxy-class</li>
+                                        <li>Intrepid-class</li>
+                                        <li>Defiant-class</li>
+                                        <li>Nebula-class</li>
+                                    </ul>
+                                </td>
+
+                                <!-- Detail -->
+                                <td class="detail-col aged-text">
+                                    <div class="detail-section">
+                                        <div class="detail-label">Record ID:</div>
+                                        LCARS-E-1701-D-WARP-PROP-01
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Category:</div>
+                                        Warp Propulsion Systems &gt; Matter / Antimatter Reactors &gt; Galaxy-class
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Summary:</div>
+                                        Standard warp-core configuration for Galaxy-class starships utilizing a vertical matter/antimatter
+                                        reaction chamber in main engineering. Magnetic constriction segments regulate the reaction flow, while
+                                        LCARS-controlled intermix algorithms maintain safe energy output profiles for the warp nacelles.
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Core specifications:</div>
+                                        <table class="data-table">
+                                            <tr>
+                                                <th>Parameter</th>
+                                                <th>Value</th>
+                                            </tr>
+                                            <tr>
+                                                <td>Core type</td>
+                                                <td>Vertical M/AM, series 4-D</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Max rated cruise</td>
+                                                <td>Warp 9+ (sustained envelope, treaty-compliant)</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Emergency limit</td>
+                                                <td>Beyond standard envelope; command authorization required</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Safety interlocks</td>
+                                                <td>Magnetic constrictors, auto-SCRAM, ejection system</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Primary interface</td>
+                                                <td>Main Engineering LCARS consoles</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Operational notes:</div>
+                                        - Prolonged high-warp use near subspace-sensitive regions is restricted under Federation accords.<br>
+                                        - Intermix variance alarms are LCARS-controlled; manual override requires on-duty engineering officer.<br>
+                                        - Warp-core ejection system must be tested at the start of each duty shift and logged to central archive.
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Common incidents:</div>
+                                        - Warp-field asymmetry caused by localized subspace turbulence.<br>
+                                        - Constriction coil fatigue after repeated emergency power draws.<br>
+                                        - Control-path errors from experimental software patches during holodeck-based drills.
+                                    </div>
+
+                                    <div class="detail-section detail-section-last">
+                                        <div class="detail-label">Cross references:</div>
+                                        - E-REF-GALAXY-IMPULSE-02 (Fusion impulse arrays)<br>
+                                        - E-REF-SIF-PRIMARY-04 (Structural integrity harmonics)<br>
+                                        - E-REF-DEFLECTOR-03 (Main deflector multi-frequency output)
+                                    </div>
+
+                                    <div class="scroll-hint">
+                                        ▲ Scroll / page for additional engineering records
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+
+                    <!-- ================= RIGHT PANE: MEDICAL ================= -->
+                    <td>
+                        <div class="pane-header aged-text">
+                            STARFLEET MEDICAL DATABASE (TNG / VOY)
+                        </div>
+                        <table style="width:100%; height:100%; border-collapse:collapse;">
+                            <tr>
+                                <!-- Navigation -->
+                                <td class="nav-col">
+                                    <div class="nav-section-title">Sub-index</div>
+                                    <ul class="nav-list">
+                                        <li class="nav-active">Federation Species</li>
+                                        <li>Non-Federation Species</li>
+                                        <li>Starship Sickbay Protocols</li>
+                                        <li>Emergency Medical Procedures</li>
+                                        <li>Quarantine Directives</li>
+                                        <li>Long-term Missions</li>
+                                        <li>Psychological Profiles</li>
+                                        <li>Holomedical Systems</li>
+                                        <li>EMH Programs</li>
+                                        <li>Telepathic Conditions</li>
+                                    </ul>
+
+                                    <div class="nav-section-title">Environment</div>
+                                    <ul class="nav-list">
+                                        <li>Galaxy-class Sickbay</li>
+                                        <li>Intrepid-class Sickbay</li>
+                                        <li>Remote Outposts</li>
+                                    </ul>
+                                </td>
+
+                                <!-- Detail -->
+                                <td class="detail-col aged-text">
+                                    <div class="detail-section">
+                                        <div class="detail-label">Record ID:</div>
+                                        LCARS-M-1701-D-HUM-BASELINE-01
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Category:</div>
+                                        Federation Species &gt; Human (Terran) &gt; Baseline Starfleet Personnel
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Summary:</div>
+                                        Baseline medical reference for Human Starfleet officers and crew during the TNG / VOY era. Includes
+                                        standard physiological ranges, immunization requirements, and duty fitness parameters used as a baseline
+                                        against which multi-species diagnostic data are compared in shipboard LCARS systems.
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Key physiological ranges:</div>
+                                        <table class="data-table">
+                                            <tr>
+                                                <th>Metric</th>
+                                                <th>Typical Range / Note</th>
+                                            </tr>
+                                            <tr>
+                                                <td>Core body temperature</td>
+                                                <td>Approx. 36–37°C (individual variation expected)</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Resting heart rate</td>
+                                                <td>Standard adult Terran range; adjust for fitness levels</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Blood oxygenation</td>
+                                                <td>Aligned with standard Federation shipboard atmospheric mix</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Radiation tolerance</td>
+                                                <td>Monitored against Starfleet long-term exposure guidelines</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Neural baseline</td>
+                                                <td>Used for comparison after telepathic or anomalous events</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Starship sickbay protocols:</div>
+                                        - Use biobeds with integrated sensors for continuous life-sign monitoring.<br>
+                                        - Apply triage color codes to returning away teams and mass-casualty scenarios.<br>
+                                        - Annual wellness checks recorded directly to LCARS; missing exams generate automated alerts.
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Emergency procedures (excerpt):</div>
+                                        - Activate emergency quarantine fields for unknown pathogens or unexplained systemic failures.<br>
+                                        - Engage EMH programs when medical staff are unavailable or compromised.<br>
+                                        - Record all emergency interventions to Starfleet Medical for review and epidemiological tracking.
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <div class="detail-label">Psychological considerations:</div>
+                                        - Long-duration missions may increase fatigue, isolation effects, and command stress; counseling recommended.<br>
+                                        - Mixed-species crews require awareness of cultural norms and differing emotional expressions.<br>
+                                        - Personnel exposed to temporal phenomena, alternate timelines, or extended holodeck immersion
+                                          require follow-up evaluation.
+                                    </div>
+
+                                    <div class="detail-section detail-section-last">
+                                        <div class="detail-label">Cross references:</div>
+                                        - M-REF-STARSHIP-SICKBAY-02 (Galaxy-class facilities baseline)<br>
+                                        - M-REF-EMH-PROG-01 (Emergency Medical Hologram Mk I protocol set)<br>
+                                        - M-REF-QUARANTINE-04 (Level-4 containment procedures and overrides)
+                                    </div>
+
+                                    <div class="scroll-hint">
+                                        ▲ Scroll / page for additional medical records
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+            <div class="footer-text aged-text">
+                NOTE: This interface emulates an aged monochrome Windows 2.1-style GUI while presenting LCARS-era Starfleet database
+                excerpts. This is a fan-style representation and not an official asset.
+            </div>
+        </div>
+
+        <!-- ================= STATUS BAR ================= -->
+        <div class="status-bar">
+            <table class="status-table">
+                <tr>
+                    <td id="status-left">READY</td>
+                    <td id="status-right" style="text-align:right;">F1=Help  Alt+F=File  Alt+D=Database</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- ================= HELP OVERLAY ================= -->
+        <div id="helpOverlay" class="overlay">
+            <div class="overlay-title-bar">
+                STARFLEET DATABASE HELP
+            </div>
+            <div class="overlay-content aged-text">
+                <b>Contents:</b><br><br>
+                <b>1. Overview</b><br>
+                This interface presents a split-view Starfleet database: Engineering on the left, Medical on the right.
+                It mimics an early Windows 2.x environment bridged with LCARS-era data conventions.<br><br>
+
+                <b>2. Navigation</b><br>
+                • Select topics from the left-side lists in each pane (Engineering / Medical).<br>
+                • The highlighted entry represents the currently displayed record.<br>
+                • Scroll indicators in each pane show when more information is available beyond the visible area.<br><br>
+
+                <b>3. Data Fields</b><br>
+                • Record ID: Unique LCARS-style identifier for cross-referencing.<br>
+                • Category: Logical grouping of the record inside Starfleet archival taxonomy.<br>
+                • Summary: Text overview of the topic or system.<br>
+                • Specifications / Ranges: Tabular technical or medical parameters.<br>
+                • Cross References: Related records across Engineering and Medical domains.<br><br>
+
+                <b>4. Interface Notes</b><br>
+                • Dithered backgrounds and scanlines simulate an aged CRT-era system.<br>
+                • Text spacing irregularities are intentional to evoke early HTML rendering.<br>
+                • No network access or live Starfleet systems are involved: this is a static training interface.<br><br>
+
+                <b>5. Getting More Help</b><br>
+                Consult on-board Starfleet manuals or holodeck training programs for full technical and medical procedures.<br><br>
+
+                <div class="overlay-button-row">
+                    <span class="btn" onclick="hideHelpOverlay()">OK</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= BOOT / SPLASH OVERLAY ================= -->
+        <div id="bootOverlay" class="overlay boot-overlay">
+            <div class="overlay-title-bar">
+                STARFLEET LCARS / SYSTEM BOOT
+            </div>
+            <div class="boot-content">
+                LCARS-BOOT 4.2 (TNG/VOY HYBRID)  &copy; STARFLEET COMMAND<br>
+                ------------------------------------------------------------<br>
+                [OK] Initializing subspace I/O channels......................DONE<br>
+                [OK] Verifying warp-core telemetry links.....................DONE<br>
+                [OK] Mounting engineering data archives......................DONE<br>
+                [OK] Mounting medical records archive........................DONE<br>
+                [OK] LCARS compatibility layer for WIN-2.1...................LOADED<br>
+                [OK] Enabling monochrome display adapter.....................ACTIVE<br>
+                [OK] Loading workstation profile: NCC-1701-D (TRAINING)......COMPLETE<br><br>
+
+                SYSTEM STATUS: NOMINAL<br>
+                USER MODE: READ-ONLY ARCHIVAL ACCESS<br><br>
+
+                Press OK to continue to the Starfleet database interface.<br><br>
+
+                <div style="text-align:right;">
+                    <span class="btn" onclick="hideBootOverlay()">OK</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= CONSOLE OVERLAY ================= -->
+        <div id="consoleOverlay" class="overlay console-overlay">
+            <div class="overlay-title-bar">
+                STARFLEET LCARS DIAGNOSTIC CONSOLE
+            </div>
+            <div class="console-content">
+                <div class="console-window" id="consoleWindow">
+C:\LCARS&gt; dir
+ Volume in drive LCARS is STARFLEET_DB
+ Directory of C:\LCARS
+
+ ENG_CORE.SYS
+ MED_ARCH.DAT
+ LCARS_BRIDGE.INI
+ SYS_BOOT.LOG
+
+C:\LCARS&gt; type SYS_BOOT.LOG
+ [OK] LCARS bridge initialized
+ [OK] Engineering database mounted
+ [OK] Medical database mounted
+ [OK] Monochrome GUI adapter online
+
+C:\LCARS&gt;
+                </div>
+                <div style="margin-top:6px; font-size:11px;">
+                    Note: This console is a simulated diagnostic view for flavor only. Commands are not executed.
+                </div>
+                <div class="overlay-button-row">
+                    <span class="btn" onclick="hideConsoleOverlay()">Close</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function setStatus(textLeft, textRight) {
+    var left = document.getElementById('status-left');
+    var right = document.getElementById('status-right');
+    if (left) left.textContent = textLeft || 'READY';
+    if (right) right.textContent = textRight || 'F1=Help  Alt+F=File  Alt+D=Database';
+}
+
+/* HELP OVERLAY */
+function showHelpOverlay() {
+    var el = document.getElementById('helpOverlay');
+    if (el) el.style.display = 'block';
+    setStatus('HELP: CONTENTS', '');
+}
+function hideHelpOverlay() {
+    var el = document.getElementById('helpOverlay');
+    if (el) el.style.display = 'none';
+    setStatus('READY', 'F1=Help  Alt+F=File  Alt+D=Database');
+}
+
+/* BOOT OVERLAY */
+function showBootOverlay() {
+    var el = document.getElementById('bootOverlay');
+    if (el) el.style.display = 'block';
+    setStatus('SYSTEM: BOOT SCREEN', '');
+}
+function hideBootOverlay() {
+    var el = document.getElementById('bootOverlay');
+    if (el) el.style.display = 'none';
+    setStatus('READY', 'F1=Help  Alt+F=File  Alt+D=Database');
+}
+
+/* CONSOLE OVERLAY */
+function showConsoleOverlay() {
+    var el = document.getElementById('consoleOverlay');
+    if (el) el.style.display = 'block';
+    setStatus('TOOLS: CONSOLE (SIMULATED)', '');
+}
+function hideConsoleOverlay() {
+    var el = document.getElementById('consoleOverlay');
+    if (el) el.style.display = 'none';
+    setStatus('READY', 'F1=Help  Alt+F=File  Alt+D=Database');
+}
+</script>
+</body>
+</html>

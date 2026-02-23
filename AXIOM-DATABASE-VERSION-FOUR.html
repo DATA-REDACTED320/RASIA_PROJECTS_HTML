@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AXIOM // Voice Command Terminal</title>
+<style>
+  body {
+    margin: 0;
+    background: radial-gradient(circle at center, #021018 60%, #000 100%);
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh; color: #b9f9ff; font-family: "Segoe UI", sans-serif;
+  }
+  .pod-panel {
+    position: relative; width: 600px; height: 600px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(0,255,255,0.1) 40%, rgba(0,255,255,0.05) 70%);
+    box-shadow: 0 0 40px rgba(0,255,255,0.4), inset 0 0 20px rgba(0,255,255,0.2);
+    display: flex; justify-content: center; align-items: center;
+  }
+  .center-display {
+    width: 280px; height: 280px; border-radius: 50%;
+    background: rgba(10,30,40,0.8); border: 2px solid rgba(0,255,255,0.4);
+    box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; overflow-y: auto; padding: 10px;
+  }
+  .center-display h2 { margin: 0; color: #33e6ff; }
+  .center-display p { margin: 4px 0; color: #79d8e4; font-size: 13px; }
+  #footerMsg {
+    position: absolute; bottom: -60px; width: 100%; text-align: center;
+    font-family: monospace; font-size: 14px; color: #33e6ff;
+  }
+  button {
+    margin: 6px;
+    padding: 10px 20px; border-radius: 10px;
+    background: rgba(30,90,100,0.8); border: 1px solid rgba(0,255,255,0.3);
+    color: #b9f9ff; cursor: pointer;
+  }
+  .controls {
+    position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; justify-content: center;
+  }
+</style>
+</head>
+<body>
+  <div class="pod-panel">
+    <div class="center-display" id="statusDisplay">
+      <h2>Life Pod Status</h2>
+      <p>Say: "Computer, status report", "Computer, run diagnostics", "Computer, define Earth", or "Computer, display information on EVE"</p>
+    </div>
+    <div id="footerMsg">Awaiting voice command…</div>
+    <button onclick="startListening()">🎤 Activate Voice Control</button>
+    <div class="controls">
+      <button onclick="reportStatus()">Status Report</button>
+      <button onclick="runDiagnostics()">Run Diagnostics</button>
+      <button onclick="resetSubsystems()">Reset Subsystems</button>
+    </div>
+  </div>
+
+<script>
+  // Bot database embedded
+  const botDatabase = {
+    "eve": { id: "VN-133", name: "EVE", role: "Vegetation Evaluator", status: "OK", notes: "Searches for plant life." },
+    "wall-e": { id: "WL-01", name: "WALL·E", role: "Waste Lifter", status: "Limited", notes: "Adaptive behavior patterns." },
+    "m-o": { id: "MO-07", name: "M-O", role: "Microbe Obliterator", status: "OK", notes: "Obsessive cleaning routines." },
+    "beauty bot": { id: "BT-88", name: "Beauty Bot", role: "Passenger Grooming", status: "OK", notes: "Provides cosmetic services to passengers." }
+  };
+
+  // Encyclopaedia embedded
+  const encyclopedia = {
+    "earth": "Earth is the third planet from the Sun and the only known world to support life. It has diverse ecosystems, oceans covering 71 percent of its surface, and a breathable atmosphere rich in nitrogen and oxygen.",
+    "axiom": "The Axiom is a massive starliner operated by Buy n Large, designed to house humanity during Earth's cleanup. It is fully automated and controlled by autopilot systems.",
+    "robot": "A robot is a programmable machine capable of carrying out tasks automatically or semi-autonomously, often used for assistance, exploration, or maintenance.",
+    "eve": "EVE is an Extraterrestrial Vegetation Evaluator unit tasked with scanning for plant life on Earth.",
+    "wall-e": "WALL·E is a Waste Allocation Load Lifter — Earth-class, designed to compact and clean waste on Earth."
+  };
+
+  // Diagnostics database
+  let diagnostics = {
+    "navigation": "OK",
+    "propulsion": "OK",
+    "life support": "Nominal",
+    "communications": "OK",
+    "autopilot": "Linked",
+    "security": "OK"
+  };
+
+  // Speech recognition setup
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.lang = "en-US";
+
+  recognition.onstart = () => {
+    document.getElementById("footerMsg").textContent = "Voice recognition started…";
+    console.log("Recognition started");
+  };
+  recognition.onerror = (event) => {
+    document.getElementById("footerMsg").textContent = "Error: " + event.error;
+    console.error("Recognition error:", event.error);
+  };
+  recognition.onend = () => {
+    document.getElementById("footerMsg").textContent = "Recognition ended.";
+    console.log("Recognition ended");
+  };
+
+  recognition.onresult = function(event) {
+    const transcript = event.results[0][0].transcript.toLowerCase();
+    document.getElementById("footerMsg").textContent = "Heard: " + transcript;
+    console.log("Transcript:", transcript);
+
+    if(transcript.includes("status report")) {
+      reportStatus();
+    } else if(transcript.includes("run diagnostics") || transcript.includes("diagnostic report")) {
+      runDiagnostics();
+    } else if(transcript.includes("reset subsystems")) {
+      resetSubsystems();
+    } else if(transcript.includes("define")) {
+      const topic = transcript.replace("computer", "").replace("define", "").trim();
+      defineTopic(topic);
+    } else if(transcript.includes("display information on")) {
+      const botName = transcript.replace("computer", "").replace("display information on", "").trim();
+      showBotInfo(botName);
+    } else {
+      speak("Command not recognized.");
+    }
+  };
+
+  function startListening() {
+    recognition.start();
+    document.getElementById("footerMsg").textContent = "Listening…";
+  }
+
+  // Text-to-speech
+  function speak(text) {
+    const synth = window.speechSynthesis;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "en-US";
+    synth.speak(utter);
+  }
+
+  // Status report
+  function reportStatus() {
+    const report = "Status report. Trajectory stable. Oxygen 98 percent. Hull integrity nominal.";
+    document.getElementById("statusDisplay").innerHTML = `
+      <h2>Status Report</h2>
+      <p>Trajectory: Stable</p>
+      <p>Oxygen: 98%</p>
+      <p>Hull Integrity: Nominal</p>`;
+    speak(report);
+  }
+
+  // Diagnostics
+  function runDiagnostics() {
+    let html = "<h2>Axiom Diagnostics</h2>";
+    let speech = "Running diagnostics. ";
+    for(const [system, status] of Object.entries(diagnostics)) {
+      html += `<p>${system.toUpperCase()}: ${status}</p>`;
+      speech += `${system} ${status}. `;
+    }
+    document.getElementById("statusDisplay").innerHTML = html;
+    speak(speech + "All systems checked.");
+    document.getElementById("footerMsg").textContent = "Diagnostics complete.";
+  }
+
+  // Reset subsystems
+  function resetSubsystems() {
+    diagnostics = {
+      "navigation": "OK",
+      "propulsion": "OK",
+      "life support": "Nominal",
+      "communications": "OK",
+      "autopilot": "Linked",
+      "security": "OK"
+    };
+    document.getElementById("statusDisplay").innerHTML = `
+      <h2>Subsystem Reset</h2>
+      <p>All subsystems reset to default nominal state.</p>`;
+    speak("Subsystems reset. All systems nominal.");
+    document.getElementById("footerMsg").textContent = "Subsystems reset.";
+  }
+
+  // Encyclopaedia lookup

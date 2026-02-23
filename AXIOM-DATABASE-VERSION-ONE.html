@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AXIOM // Voice Command Terminal</title>
+<style>
+  body {
+    margin: 0;
+    background: radial-gradient(circle at center, #021018 60%, #000 100%);
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh; color: #b9f9ff; font-family: "Segoe UI", sans-serif;
+  }
+  .pod-panel {
+    position: relative; width: 600px; height: 600px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(0,255,255,0.1) 40%, rgba(0,255,255,0.05) 70%);
+    box-shadow: 0 0 40px rgba(0,255,255,0.4), inset 0 0 20px rgba(0,255,255,0.2);
+    display: flex; justify-content: center; align-items: center;
+  }
+  .center-display {
+    width: 280px; height: 280px; border-radius: 50%;
+    background: rgba(10,30,40,0.8); border: 2px solid rgba(0,255,255,0.4);
+    box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; overflow-y: auto; padding: 10px;
+  }
+  .center-display h2 { margin: 0; color: #33e6ff; }
+  .center-display p { margin: 4px 0; color: #79d8e4; font-size: 13px; }
+  #footerMsg {
+    position: absolute; bottom: -60px; width: 100%; text-align: center;
+    font-family: monospace; font-size: 14px; color: #33e6ff;
+  }
+  button {
+    margin: 6px;
+    padding: 10px 20px; border-radius: 10px;
+    background: rgba(30,90,100,0.8); border: 1px solid rgba(0,255,255,0.3);
+    color: #b9f9ff; cursor: pointer;
+  }
+  .controls {
+    position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; justify-content: center;
+  }
+  /* Progress ring */
+  .progress-ring {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    border: 6px solid rgba(0,255,255,0.2);
+    border-top-color: #33e6ff;
+    animation: spin 1s linear infinite;
+    margin: 10px auto;
+  }
+  .progress-ring.warning { border-top-color: #ffd166; }
+  .progress-ring.error { border-top-color: #ff4d6d; }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+  <div class="pod-panel">
+    <div class="center-display" id="statusDisplay">
+      <h2>Life Pod Status</h2>
+      <p>Say: "Computer, status report" or "Computer, run diagnostics"</p>
+    </div>
+    <div id="footerMsg">Awaiting voice command…</div>
+    <button onclick="startListening()">🎤 Activate Voice Control</button>
+    <div class="controls">
+      <button onclick="reportStatus()">Status Report</button>
+      <button onclick="runDiagnostics()">Run Diagnostics</button>
+      <button onclick="resetSubsystems()">Reset Subsystems</button>
+    </div>
+  </div>
+
+<script>
+  // Example subsystem database for diagnostics
+  let diagnostics = {
+    "navigation": "OK",
+    "propulsion": "OK",
+    "life support": "Nominal",
+    "communications": "OK",
+    "autopilot": "Linked",
+    "security": "OK"
+  };
+
+  // Speech recognition setup
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.lang = "en-US";
+
+  recognition.onresult = function(event) {
+    const transcript = event.results[0][0].transcript.toLowerCase();
+    document.getElementById("footerMsg").textContent = "Heard: " + transcript;
+
+    if(transcript.includes("status report")) {
+      reportStatus();
+    } else if(transcript.includes("run diagnostics") || transcript.includes("diagnostic report")) {
+      runDiagnostics();
+    } else if(transcript.includes("reset subsystems")) {
+      resetSubsystems();
+    } else {
+      speak("Command not recognized. Try 'Computer, status report' or 'Computer, run diagnostics'.");
+    }
+  };
+
+  function startListening() {
+    recognition.start();
+    document.getElementById("footerMsg").textContent = "Listening…";
+  }
+
+  // Text-to-speech
+  function speak(text) {
+    const synth = window.speechSynthesis;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "en-US";
+    synth.speak(utter);
+  }
+
+  // Status report
+  function reportStatus() {
+    const report = "Status report. Trajectory stable. Oxygen 98 percent. Hull integrity nominal.";
+    document.getElementById("statusDisplay").innerHTML = `
+      <h2>Status Report</h2>
+      <p>Trajectory: Stable</p>
+      <p>Oxygen: 98%</p>
+      <p>Hull Integrity: Nominal</p>`;
+    speak(report);
+  }
+
+  // Diagnostic system with progress animation and warning mode
+  function runDiagnostics() {
+    document.getElementById("statusDisplay").innerHTML = `
+      <h2>Axiom Diagnostics</h2>
+      <div class="progress-ring" id="progressRing"></div>
+      <p>Running system checks…</p>`;
+    speak("Running diagnostics. Please wait.");
+
+    let subsystems = Object.entries(diagnostics);
+    let i = 0;
+
+    function step() {
+      if(i < subsystems.length) {
+        let [system, status] = subsystems[i];
+        let current = document.getElementById("statusDisplay").innerHTML;
+        document.getElementById("statusDisplay").innerHTML = current + `<p>${system.toUpperCase()}: ${status}</p>`;
+        
+        // Warning mode: simulate a failure for demonstration
+        if(system === "propulsion") {
+          status = "CRITICAL FAILURE";
+          document.getElementById("statusDisplay").innerHTML += `<p style="color:#ff4d6d;">${system.toUpperCase()}: ${status}</p>`;
+          document.getElementById("progressRing").classList.add("error");
+          speak(`${system} critical failure detected`);
+        } else if(system === "life support") {
+          status = "Warning: Oxygen fluctuation";
+          document.getElementById("statusDisplay").innerHTML += `<p style="color:#ffd166;">${system.toUpperCase()}: ${status}</p>`;
+          document.getElementById("progressRing").classList.add("warning");
+          speak(`${system} warning detected`);
+        } else {
+          speak(`${system} ${status}`);
+        }
+
+        i++;
+        setTimeout(step, 1500); // delay between subsystem checks
+      } else {
+        document.getElementById("statusDisplay").innerHTML += `<p>Diagnostics complete.</p>`;
+        speak("Diagnostics complete. Review warnings and errors.");
+        document.getElementById("footerMsg").textContent = "Diagnostics complete.";
+      }
+    }
+    setTimeout(step, 1500);
+  }
+
+  // Reset subsystems
+  function resetSubsystems() {
+    diagnostics = {
+      "navigation": "OK",
+      "propulsion": "OK",
+      "life support": "Nominal",
+      "communications": "OK",
+      "autopilot": "Linked",
+      "security": "OK"
+    };
+    document.getElementById("statusDisplay").innerHTML = `
+      <h2>Subsystem Reset</h2>
+      <p>All subsystems reset to default nominal state.</p>`;
+    document.getElementById("progressRing")?.classList.remove("warning","error");
+    speak("Subsystems reset. All systems nominal.");
+    document.getElementById("footerMsg").textContent = "Subsystems reset.";
+  }
+</script>
+</body>
+</html>

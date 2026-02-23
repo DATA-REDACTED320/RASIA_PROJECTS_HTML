@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NX-01 Database — Unified File</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* ===== Enterprise-era styling ===== */
+    body {
+      margin: 0;
+      font-family: "Eurostile", "Arial Narrow", sans-serif;
+      background-color: #0a0a0a;
+      color: #e0e0e0;
+    }
+    header {
+      background: linear-gradient(90deg, #1a1a1a, #333);
+      padding: 12px 20px;
+      border-bottom: 2px solid #0066cc;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .file-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .breadcrumbs a { color: #99c6ff; text-decoration: none; }
+    .breadcrumbs a:hover { text-decoration: underline; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: calc(100vh - 50px);
+    }
+    nav {
+      background-color: #111;
+      border-right: 2px solid #0066cc;
+      padding: 20px;
+    }
+    nav a {
+      display: block;
+      padding: 10px;
+      margin-bottom: 8px;
+      background-color: #222;
+      color: #e0e0e0;
+      text-decoration: none;
+      border-left: 4px solid #0066cc;
+      font-weight: bold;
+    }
+    nav a:hover {
+      background-color: #0066cc;
+      color: #fff;
+    }
+    main { padding: 20px; }
+    .section {
+      margin-bottom: 28px;
+      border: 1px solid #333;
+      background-color: #141414;
+      padding: 15px;
+    }
+    h1, h2, h3 {
+      color: #66aaff;
+      text-transform: uppercase;
+    }
+    h2 { border-bottom: 1px solid #333; padding-bottom: 5px; }
+    .data-block {
+      margin: 10px 0;
+      padding: 10px;
+      background-color: #1f1f1f;
+      border-left: 4px solid #66aaff;
+    }
+    .label { font-weight: bold; color: #ffcc00; }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+    }
+    .chip {
+      background: #222; border: 1px solid #333; border-radius: 12px;
+      padding: 4px 10px; font-size: .85rem; color: #cfd8ff;
+    }
+    .table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .table th, .table td { border: 1px solid #333; padding: 8px; }
+    .xref { color: #99c6ff; text-decoration: none; }
+    .xref:hover { text-decoration: underline; }
+
+    /* ===== Lock screen overlay ===== */
+    #lockOverlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+      display: flex; align-items: center; justify-content: center; z-index: 9999;
+    }
+    .lock-container {
+      background: #111; padding: 40px; border: 2px solid #0066cc;
+      border-radius: 8px; text-align: center; max-width: 360px; width: 90%;
+    }
+    .lock-container h1 { margin-top: 0; }
+    .lock-container input {
+      padding: 10px; margin: 10px 0; width: 100%;
+      background: #1a1a1a; border: 1px solid #333; color: #e0e0e0;
+    }
+    .lock-actions button {
+      margin: 5px; padding: 10px 20px; background: #0066cc;
+      border: none; color: #fff; cursor: pointer;
+    }
+    .lock-actions button:hover { background: #004c99; }
+    #status { color: #ffcc00; min-height: 1.2em; }
+
+    /* ===== Routing visibility ===== */
+    .page { display: none; }
+    .page.active { display: block; }
+  </style>
+</head>
+<body>
+  <!-- ===== Lock overlay ===== -->
+  <div id="lockOverlay">
+    <div class="lock-container">
+      <h1>NX-01 DATABASE</h1>
+      <p>Stand-by mode engaged. Enter passcode or voice authorization.</p>
+      <input type="password" id="passcode" placeholder="Enter Passcode" />
+      <div class="lock-actions">
+        <button onclick="checkPasscode()">Unlock</button>
+        <button onclick="startVoice()">Voice Recognition</button>
+      </div>
+      <p id="status"></p>
+    </div>
+  </div>
+
+  <!-- ===== App header ===== -->
+  <header>
+    <div class="file-header">
+      <div id="headerTitle">NX-01 DATABASE — DIRECTORY</div>
+      <div class="breadcrumbs">
+        <a href="#directory">Directory</a> › <span id="breadcrumbCurrent">Directory</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== Layout grid ===== -->
+  <div class="main-grid">
+    <nav>
+      <a href="#directory">All files</a>
+      <a href="#file-nx01">NX-01 Enterprise</a>
+      <a href="#file-phase-pistol">Phase Pistol</a>
+      <a href="#file-em33">EM-33</a>
+      <a href="#file-phase-cannon">Phase Cannon</a>
+      <a href="#file-photonic-torpedo">Photonic Torpedo</a>
+      <a href="#file-grappler">Grappler</a>
+      <a href="#file-transporter">Transporter</a>
+      <a href="#file-archer">Jonathan Archer</a>
+      <a href="#file-tpol">T’Pol</a>
+      <a href="#file-shran">Shran</a>
+      <a href="#file-warp5">Warp 5 Program</a>
+      <a href="#file-cochrane">Zefram Cochrane</a>
+      <a href="#file-starfleet">United Earth Starfleet</a>
+      <a href="#file-coalition">Coalition of Planets</a>
+      <a href="#file-ww3">World War III</a>
+    </nav>
+
+    <main>
+      <!-- ===== Directory page ===== -->
+      <section id="directory" class="page active">
+        <section class="section">
+          <h2>Information files</h2>
+          <p>Select any entry to open its dedicated file view.</p>
+          <div class="data-block"><span class="label">Ships:</span> <a class="xref" href="#file-nx01">NX-01 Enterprise</a></div>
+          <div class="data-block"><span class="label">Weapons:</span> <a class="xref" href="#file-phase-pistol">Phase Pistol</a>, <a class="xref" href="#file-em33">EM-33</a>, <a class="xref" href="#file-phase-cannon">Phase Cannon</a>, <a class="xref" href="#file-photonic-torpedo">Photonic Torpedo</a></div>
+          <div class="data-block"><span class="label">Equipment:</span> <a class="xref" href="#file-grappler">Grappler</a>, <a class="xref" href="#file-transporter">Transporter</a></div>
+          <div class="data-block"><span class="label">Persons:</span> <a class="xref" href="#file-archer">Jonathan Archer</a>, <a class="xref" href="#file-tpol">T’Pol</a>, <a class="xref" href="#file-shran">Shran</a></div>
+          <div class="data-block"><span class="label">Programs & History:</span> <a class="xref" href="#file-warp5">Warp 5 Program</a>, <a class="xref" href="#file-starfleet">United Earth Starfleet</a>, <a class="xref" href="#file-coalition">Coalition of Planets</a>, <a class="xref" href="#file-cochrane">Zefram Cochrane</a>, <a class="xref" href="#file-ww3">World War III</a></div>
+        </section>
+      </section>
+
+      <!-- ===== File: NX-01 Enterprise ===== -->
+      <section id="file-nx01" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Prototype NX‑class starship and flagship of Earth’s Warp 5 Program. Commanded by Captain Jonathan Archer, the Enterprise NX‑01 spearheaded deep‑space exploration, first contacts, and critical operations including the Delphic Expanse mission against the Xindi weapon initiative.</div>
+          <div class="meta">
+            <span class="chip">Class: NX‑class</span>
+            <span class="chip">Launch: 2151</span>
+            <span class="chip">Crew: ~80–85</span>
+            <span class="chip">Role: Exploration / Defense</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Specifications</h2>
+          <table class="table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Length (approx.)</td><td>~225 m</td></tr>
+            <tr><td>Decks</td><td>~33 (prototype configuration)</td></tr>
+            <tr><td>Propulsion</td><td>Warp 5 capable; twin nacelles</td></tr>
+            <tr><td>Defensive systems</td><td>Polarized hull plating; experimental deflectors</td></tr>
+            <tr><td>Armament</td><td>Phase cannons; spatial → photonic torpedoes</td></tr>
+            <tr><td>Auxiliary</td><td>Experimental transporter; grappler</td></tr>
+          </table>
+        </section>
+        <section class="section">
+          <h2>Operational notes</h2>
+          <div class="data-block"><span class="label">Delphic Expanse:</span> Upgraded sensors and torpedoes during Xindi campaign; sustained operations in anomaly‑rich space.</div>
+          <div class="data-block"><span class="label">Diplomacy:</span> Pivotal engagements with Andorian, Vulcan, Klingon, and Xindi factions shaped Earth’s path toward multilateral cooperation.</div>
+          <div class="data-block"><span class="label">Armory:</span> Malcolm Reed oversaw phased weapon refits and tactical doctrine maturation.</div>
+        </section>
+        <section class="section">
+          <h2>Cross-links</h2>
+          <div class="data-block"><span class="label">Program:</span> <a class="xref" href="#file-warp5">Warp 5 Program</a></div>
+          <div class="data-block"><span class="label">Captain:</span> <a class="xref" href="#file-archer">Jonathan Archer</a></div>
+          <div class="data-block"><span class="label">Science:</span> <a class="xref" href="#file-tpol">T’Pol</a></div>
+          <div class="data-block"><span class="label">Weapons:</span> <a class="xref" href="#file-phase-cannon">Phase Cannon</a>, <a class="xref" href="#file-photonic-torpedo">Photonic Torpedo</a>, <a class="xref" href="#file-phase-pistol">Phase Pistol</a></div>
+        </section>
+        <section class="section">
+          <h2>Episode references</h2>
+          <div class="data-block">“Broken Bow” (S1E1), “The Expanse” (S2E26), “Azati Prime” (S3E18), “Zero Hour” (S3E24).</div>
+        </section>
+      </section>
+
+      <!-- ===== File: Phase Pistol ===== -->
+      <section id="file-phase-pistol" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Standard early‑Starfleet sidearm with selectable stun/kill settings. Represents Earth’s transition from ballistic EM‑33 pistols to energy‑based personal weapons, optimized for away‑team operations aboard NX‑01.</div>
+          <div class="meta">
+            <span class="chip">Type: Energy sidearm</span>
+            <span class="chip">Settings: Stun / Kill</span>
+            <span class="chip">Era: 22nd century (NX‑01)</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Specifications</h2>
+          <table class="table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Power source</td><td>Rechargeable micro‑power cell</td></tr>
+            <tr><td>Emitter</td><td>Phase‑modulated energy nozzle</td></tr>
+            <tr><td>Controls</td><td>Thumb selector for stun/kill; safety interlock</td></tr>
+            <tr><td>Holster</td><td>Standard Starfleet hip holster, magnetic latch</td></tr>
+          </table>
+        </section>
+        <section class="section">
+          <h2>Operational notes</h2>
+          <div class="data-block"><span class="label">Away teams:</span> Adjustable lethality, reduced risk of hull penetration vs. ballistics.</div>
+          <div class="data-block"><span class="label">Training:</span> Transition curriculum from EM‑33 to phase pistol covered energy safety, capacitors, and field maintenance.</div>
+          <div class="data-block"><span class="label">Armory oversight:</span> Malcolm Reed standardized load‑outs and maintenance cycles.</div>
+        </section>
+        <section class="section">
+          <h2>Cross-links</h2>
+          <div class="data-block"><span class="label">Precursor:</span> <a class="xref" href="#file-em33">EM‑33</a></div>
+          <div class="data-block"><span class="label">Shipboard doctrine:</span> <a class="xref" href="#file-nx01">NX‑01 Enterprise</a> armory protocols</div>
+        </section>
+        <section class="section">
+          <h2>Episode references</h2>
+          <div class="data-block">“Broken Bow” (S1E1), “Shuttlepod One” (S1E16), “The Expanse” (S2E26).</div>
+        </section>
+      </section>
+
+      <!-- ===== File: EM-33 ===== -->
+      <section id="file-em33" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Pre-warp ballistic sidearm used by Earth security prior to phase pistols. Effective but risky for shipboard use due to hull penetration concerns.</div>
+          <div class="meta">
+            <span class="chip">Type: Ballistic sidearm</span>
+            <span class="chip">Era: Early 22nd century</span>
+            <span class="chip">Status: Superseded by phase pistols</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Specifications</h2>
+          <table class="table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Ammunition</td><td>Caseless/low-velocity rounds (var.)</td></tr>
+            <tr><td>Safety</td><td>Mechanical safety, mag lock</td></tr>
+            <tr><td>Holster</td><td>Rigid polymer</td></tr>
+          </table>
+        </section>
+        <section class="section">
+          <h2>Operational notes</h2>
+          <div class="data-block"><span class="label">Usage:</span> Planetary security, limited shipboard deployment.</div>
+          <div class="data-block"><span class="label">Transition:</span> Training pathways to phase pistol emphasized energy safety.</div>
+        </section>
+      </section>
+
+      <!-- ===== File: Phase Cannon ===== -->
+      <section id="file-phase-cannon" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Ship-mounted energy weapons fitted to NX‑01 after launch, marking a leap from prototype armaments.</div>
+          <div class="meta">
+            <span class="chip">Type: Shipboard energy weapon</span>
+            <span class="chip">Era: 2151+ retrofit</span>
+            <span class="chip">Officer: Malcolm Reed</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Specifications</h2>
+          <table class="table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Emitter</td><td>Dual-linked phase array</td></tr>
+            <tr><td>Power</td><td>EPS-fed, surge-protected</td></tr>
+            <tr><td>Modes</td><td>Variable yield; sustained fire</td></tr>
+          </table>
+        </section>
+        <section class="section">
+          <h2>Operational notes</h2>
+          <div class="data-block"><span class="label">Engagements:</span> Early encounters with Klingon D5, Andorian vessels, and Suliban assets.</div>
+        </section>
+      </section>
+
+      <!-- ===== File: Photonic Torpedo ===== -->
+      <section id="file-photonic-torpedo" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Early energy-augmented torpedo ordnance adopted during Expanse operations, improving range and yield over spatial torpedoes.</div>
+          <div class="meta">
+            <span class="chip">Type: Shipboard ordnance</span>
+            <span class="chip">Upgrade path: Spatial → Photonic</span>
+            <span class="chip">Era: Xindi campaign</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Specifications</h2>
+          <table class="table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Guidance</td><td>Active seeker, inertial assist</td></tr>
+            <tr><td>Yield</td><td>Variable, mission-tuned</td></tr>
+            <tr><td>Launch</td><td>Fore tubes (NX‑01)</td></tr>
+          </table>
+        </section>
+        <section class="section">
+          <h2>Operational notes</h2>
+          <div class="data-block"><span class="label">Expanse:</span> Critical in offensive/defensive actions vs. Xindi assets.</div>
+        </section>
+      </section>
+
+      <!-- ===== File: Grappler ===== -->
+      <section id="file-grappler" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Magnetic towing/boarding line for sublight operations; a practical precursor to tractor beams.</div>
+          <div class="meta">
+            <span class="chip">Function: Capture/Docking assist</span>
+            <span class="chip">Range: Short</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Specifications</h2>
+          <table class="table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Tether</td><td>Microfilament, electromag clamp</td></tr>
+            <tr><td>Control</td><td>Precision winch, tension sensors</td></tr>
+          </table>
+        </section>
+      </section>
+
+      <!-- ===== File: Transporter ===== -->
+      <section id="file-transporter" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Experimental personnel/cargo teleportation system; cautious early use with reliability improving over time.</div>
+          <div class="meta">
+            <span class="chip">Mode: Cargo/Personnel (experimental)</span>
+            <span class="chip">Era: Early NX‑01 missions</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Specifications</h2>
+          <table class="table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Pattern buffer</td><td>Prototype, limited redundancy</td></tr>
+            <tr><td>Annular confinement</td><td>Early calibration cycles</td></tr>
+          </table>
+        </section>
+        <section class="section">
+          <h2>Operational notes</h2>
+          <div class="data-block"><span class="label">Safety:</span> Strict protocols; command authorization for personnel transport in early missions.</div>
+        </section>
+      </section>
+
+      <!-- ===== File: Jonathan Archer ===== -->
+      <section id="file-archer" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Captain of NX‑01 Enterprise; led Earth’s deep-space exploration and pivotal diplomacy during Xindi crisis.</div>
+          <div class="meta">
+            <span class="chip">Role: Command</span>
+            <span class="chip">Era: 2151–2155</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Highlights</h2>
+          <div class="data-block"><span class="label">Delphic Expanse:</span> Strategic leadership and coalition-building.</div>
+          <div class="data-block"><span class="label">Coalition of Planets:</span> Advocacy for multilateral governance.</div>
+        </section>
+        <section class="section">
+          <h2>Cross-links</h2>
+          <div class="data-block"><span class="label">Command:</span> <a class="xref" href="#file-nx01">NX‑01 Enterprise</a></div>
+          <div class="data-block"><span class="label">Program:</span> <a class="xref" href="#file-warp5">Warp 5 Program</a></div>
+        </section>
+      </section>
+
+      <!-- ===== File: T’Pol ===== -->
+      <section id="file-tpol" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Vulcan science officer (later commander) aboard NX‑01; bridge between Vulcan High Command and Starfleet.</div>
+          <div class="meta">
+            <span class="chip">Role: Sciences</span>
+            <span class="chip">Species: Vulcan</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Highlights</h2>
+          <div class="data-block"><span class="label">Advisory role:</span> Early warp oversight recalibrated through shipboard service.</div>
+        </section>
+      </section>
+
+      <!-- ===== File: Shran ===== -->
+      <section id="file-shran" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Andorian commander; a complex ally and foil during Vulcan–Andorian tensions who becomes pivotal contact with Earth.</div>
+          <div class="meta">
+            <span class="chip">Affiliation: Andorian Imperial Guard</span>
+            <span class="chip">Role: Command</span>
+          </div>
+        </section>
+      </section>
+
+      <!-- ===== File: Warp 5 Program ===== -->
+      <section id="file-warp5" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Earth’s flagship initiative to break the warp 5 barrier, integrating post‑war industrial recovery and heavy Vulcan oversight.</div>
+          <div class="meta">
+            <span class="chip">Lead: Henry Archer</span>
+            <span class="chip">Deliverables: NX‑01, NX‑02</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Facilities & Milestones</h2>
+          <div class="data-block"><span class="label">Mars Yards:</span> Hull fabrication and engine testbeds.</div>
+          <div class="data-block"><span class="label">Jupiter Station:</span> Warp field integrity trials.</div>
+        </section>
+        <section class="section">
+          <h2>Cross-links</h2>
+          <div class="data-block"><span class="label">Ships:</span> <a class="xref" href="#file-nx01">NX‑01 Enterprise</a></div>
+        </section>
+      </section>
+
+      <!-- ===== File: Zefram Cochrane ===== -->
+      <section id="file-cochrane" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Pioneer of human warp flight; his Phoenix launch (2063) triggered first contact and shaped Earth’s post‑war trajectory.</div>
+          <div class="meta">
+            <span class="chip">Breakthrough: Warp flight</span>
+            <span class="chip">Legacy: Engineering culture</span>
+          </div>
+        </section>
+      </section>
+
+      <!-- ===== File: United Earth Starfleet ===== -->
+      <section id="file-starfleet" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Earth’s exploratory/defense service preceding the Federation; combined naval tradition and frontier science.</div>
+          <div class="meta">
+            <span class="chip">Doctrine: Explore, learn, defend</span>
+            <span class="chip">Era: Pre‑Federation</span>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Capabilities</h2>
+          <div class="data-block"><span class="label">Systems:</span> Polarized hull plating, phase cannons, spatial/photonic torpedoes, experimental transporters.</div>
+        </section>
+      </section>
+
+      <!-- ===== File: Coalition of Planets ===== -->
+      <section id="file-coalition" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Foundational alliance among Earth, Vulcan, Andoria, and Tellar; precursor to the Federation with frameworks for law, trade, and mutual defense.</div>
+          <div class="meta">
+            <span class="chip">Members: Earth, Vulcan, Andoria, Tellar</span>
+            <span class="chip">Drivers: Xindi aftermath, détente</span>
+          </div>
+        </section>
+      </section>
+
+      <!-- ===== File: World War III ===== -->
+      <section id="file-ww3" class="page">
+        <section class="section">
+          <h2>Overview</h2>
+          <div class="data-block"><span class="label">Summary:</span> Mid‑21st century global conflict; post‑war reconstruction led to planetary unification and set the stage for space exploration.</div>
+          <div class="meta">
+            <span class="chip">Impact: Reconstruction, unification</span>
+            <span class="chip">Legacy: Ethical compass for Starfleet</span>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* ===== Lock screen logic ===== */
+    function unlock() {
+      document.getElementById('lockOverlay').style.display = 'none';
+      // default route
+      if (!location.hash) location.hash = '#directory';
+    }
+    function checkPasscode() {
+      const code = document.getElementById('passcode').value;
+      const status = document.getElementById('status');
+      if (code === '246700') {
+        unlock();
+      } else {
+        status.innerText = 'Access Denied';
+      }
+    }
+    function startVoice() {
+      const status = document.getElementById('status');
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        status.innerText = 'Voice recognition not supported.';
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.start();
+      recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript.trim().toLowerCase();
+        const normalized = transcript.replace(/[\s-]/g, '');
+        if (normalized.includes('246700') || transcript.includes('two four six seven zero zero')) {
+          unlock();
+        } else {
+          status.innerText = 'Voice authorization failed.';
+        }
+      };
+      recognition.onerror = function() {
+        status.innerText = 'Voice recognition error.';
+      };
+    }
+
+    /* ===== Hash routing for pages ===== */
+    const titles = {
+      '#directory': 'NX-01 DATABASE — DIRECTORY',
+      '#file-nx01': 'NX-01 Enterprise — Information file',
+      '#file-phase-pistol': 'Phase Pistol — Information file',
+      '#file-em33': 'EM-33 — Information file',
+      '#file-phase-cannon': 'Phase Cannon — Information file',
+      '#file-photonic-torpedo': 'Photonic Torpedo — Information file',
+      '#file-grappler': 'Grappler — Information file',
+      '#file-transporter': 'Transporter — Information file',
+      '#file-archer': 'Jonathan Archer — Information file',
+      '#file-tpol': 'T’Pol — Information file',
+      '#file-shran': 'Shran — Information file',
+      '#file-warp5': 'Warp 5 Program — Information file',
+      '#file-cochrane': 'Zefram Cochrane — Information file',
+      '#file-starfleet': 'United Earth Starfleet — Information file',
+      '#file-coalition': 'Coalition of Planets — Information file',
+      '#file-ww3': 'World War III — Information file'
+    };
+    function route() {
+      const hash = location.hash || '#directory';
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const page = document.querySelector(hash);
+      if (page) page.classList.add('active');
+      const headerTitle = document.getElementById('headerTitle');
+      const breadcrumb = document.getElementById('breadcrumbCurrent');
+      headerTitle.innerText = titles[hash] || 'NX-01 DATABASE';
+      breadcrumb.innerText = titles[hash] ? titles[hash].split(' — ')[0] : 'Directory';
+    }
+    window.addEventListener('hashchange', route);
+    window.addEventListener('load', () => {
+      // keep overlay if not unlocked
+      // do not route until unlocked
+    });
+
+    // Prevent interaction behind lock overlay until unlocked
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('lockOverlay').style.display !== 'none' && e.key === 'Enter') {
+        checkPasscode();
+      }
+    });
+  </script>
+</body>
+</html>

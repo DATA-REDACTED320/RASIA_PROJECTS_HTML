@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Axiom Databank — Buy n Large</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* Compact Axiom Bridge styling */
+    body { background:#0a0d12; color:#dce7f7; font-family:system-ui; margin:0 }
+    header, .panel { background:#121621; border:1px solid #1c2a46; border-radius:10px }
+    header { padding:12px 16px; display:flex; justify-content:space-between; align-items:center }
+    .title { font-weight:700; letter-spacing:.08em; text-transform:uppercase }
+    .btn { background:#132036; color:#dce7f7; border:1px solid #1f2e4a; padding:6px 10px; border-radius:6px; cursor:pointer }
+    .btn.warn { background:#2a1a1a; border-color:#5a2d2d; color:#ffd9d9 }
+    .small { font-size:12px; color:#9bb3cc }
+    main { display:grid; grid-template-columns:280px 1fr; gap:12px; padding:12px }
+    .list { padding:8px; display:grid; gap:6px }
+    .item { background:#0f1422; border:1px solid #1c2a46; border-radius:6px; padding:6px; display:flex; justify-content:space-between; align-items:center }
+    .readout { font-family:monospace; font-size:12px; background:#0a1322; border:1px solid #1c2a46; border-radius:6px; padding:6px; margin-top:6px; color:#9bd2ff }
+    video { width:100%; border-radius:6px; background:#000 }
+    /* CCTV overlay */
+    .cctv { position:fixed; inset:0; background:rgba(4,8,16,.85); display:none; place-items:center; z-index:999 }
+    .cctv.on { display:grid }
+    .cctv-inner { background:#0c111b; border:2px solid #284c7a; border-radius:10px; padding:12px; width:90%; max-width:800px }
+    .steps { font-size:12px; color:#cde6ff; margin-top:8px }
+    .step { display:flex; align-items:center; gap:6px }
+    .dot-ok { width:10px; height:10px; border-radius:50%; background:#55ff9b; box-shadow:0 0 6px #55ff9b }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">Buy n Large • AXIOM Databank</div>
+    <button class="btn" id="btnVoice">🎙️ Enable voice</button>
+  </header>
+
+  <main>
+    <div class="panel">
+      <div class="list" id="list"></div>
+      <div class="small">Manifest-driven index • 15 files</div>
+    </div>
+    <div class="panel" style="padding:12px">
+      <h3 id="contentTitle">Welcome</h3>
+      <div id="contentMeta" class="small">Select an entry to view</div>
+      <div id="contentBody" class="readout">Bridge databank online.</div>
+    </div>
+  </main>
+
+  <!-- EBCA subsystem -->
+  <div class="panel" style="margin:12px;padding:12px">
+    <h3 style="color:#9bd2ff;font-size:14px;text-transform:uppercase">Emergency Bridge Control Access</h3>
+    <div class="small">Voice-only trigger: <span class="kbd">Computer access bridge control override program</span></div>
+    <div id="ebcaStatus" class="readout">Status: Standby. Awaiting override command…</div>
+  </div>
+
+  <!-- CCTV overlay -->
+  <div class="cctv" id="cctv">
+    <div class="cctv-inner">
+      <h3 id="cctvTitle" style="color:#9bd2ff">CCTV • Program</h3>
+      <div id="readout" class="readout">Awaiting program start…</div>
+      <div id="steps" class="steps"></div>
+      <button class="btn" onclick="cctv.classList.remove('on')">Close</button>
+    </div>
+  </div>
+
+<script>
+  // Manifest (compact)
+  const manifest = [
+    {id:"TX-001",type:"text",title:"Ship operations overview",content:"Bridge systems telemetry continuous."},
+    {id:"TX-002",type:"text",title:"Auto directive summary",content:"AUTO enforces directives."},
+    {id:"TX-003",type:"text",title:"Probe confirmation procedure",content:"Captain issues verbal confirm."},
+    {id:"TX-004",type:"text",title:"Holodector specification",content:"Runs holographic sensor mapping."},
+    {id:"TX-005",type:"text",title:"Return protocol sequence",content:"Cruise to planetary approach."},
+    {id:"TX-006",type:"text",title:"Captain authorization tiers",content:"Tier-1 review, Tier-2 command."},
+    {id:"TX-007",type:"text",title:"Navigation safeguards",content:"Collision apertures enforced."},
+    {id:"TX-008",type:"text",title:"Passenger advisory framework",content:"Broadcast phased advisories."},
+    {id:"TX-009",type:"text",title:"Diagnostics and warning modes",content:"Visual warnings with CCTV."},
+    {id:"TX-010",type:"text",title:"Buy n Large formatting",content:"Manifest-driven scalable entries."},
+    {id:"VD-011",type:"video",title:"A113 transmission",url:"https://example.com/a113.mp4"},
+    {id:"VD-012",type:"video",title:"Probe return",url:"https://example.com/probe.mp4"},
+    {id:"VD-013",type:"video",title:"Holodector scan",url:"https://example.com/holo.mp4"},
+    {id:"VD-014",type:"video",title:"Return course plotting",url:"https://example.com/course.mp4"},
+    {id:"VD-015",type:"video",title:"Passenger advisory",url:"https://example.com/advisory.mp4"},
+  ];
+
+  const listEl=document.getElementById('list'),contentTitle=document.getElementById('contentTitle'),
+        contentMeta=document.getElementById('contentMeta'),contentBody=document.getElementById('contentBody');
+
+  function renderList(){listEl.innerHTML="";manifest.forEach(m=>{
+    const row=document.createElement('div');row.className='item';
+    row.innerHTML=`<span>${m.type}</span><span style="cursor:pointer">${m.title}</span><button class="btn">Open</button>`;
+    row.querySelector('span:nth-child(2)').onclick=()=>openEntry(m);
+    row.querySelector('button').onclick=()=>openEntry(m);
+    listEl.appendChild(row);
+  });}
+  function openEntry(m){
+    contentTitle.textContent=m.title;
+    contentMeta.textContent=`ID ${m.id} • ${m.type}`;
+    contentBody.innerHTML=m.type==='video'?`<video controls src="${m.url}"></video>`:`<div class="readout">${m.content}</div>`;
+  }
+  renderList();
+
+  // CCTV + EBCA
+  const cctv=document.getElementById('cctv'),cctvTitle=document.getElementById('cctvTitle'),
+        readout=document.getElementById('readout'),stepsEl=document.getElementById('steps');
+
+  function activateManualOverride(){
+    document.getElementById('ebcaStatus').textContent='Override engaged. Manual helm unlocked.';
+    cctv.classList.add('on');cctvTitle.textContent='CCTV • Manual Bridge Override';
+    readout.textContent='Bridge systems unlocked. AUTO bypass confirmed.';
+    stepsEl.innerHTML='';['Helm unlocked','Navigation manual','Life support direct','Docking controls active','AUTO bypass confirmed']
+      .forEach(s=>{const row=document.createElement('div');row.className='step';row.innerHTML='<div class="dot-ok"></div>'+s;stepsEl.appendChild(row);});
+  }
+
+  // Voice recognition
+  let recognition,listening=false;
+  function setupSpeech(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('No voice API');return;}
+    recognition=new SR();recognition.lang='en-US';recognition.continuous=true;
+    recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal){

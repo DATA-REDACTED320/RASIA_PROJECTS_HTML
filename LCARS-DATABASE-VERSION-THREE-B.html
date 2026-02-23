@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Starfleet Database | NX-01 Style</title>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --panel: #101725;
+    --panel-dark: #0d1421;
+    --accent: #2f95ff;
+    --accent-2: #14d18f;
+    --accent-3: #ffd54f;
+    --alert-green: #12c766;
+    --alert-yellow: #f1c40f;
+    --alert-red: #ff3b3b;
+    --text: #e8f1ff;
+    --text-dim: #b8c7d9;
+    --btn: #16243b;
+    --btn-hover: #1d2b47;
+    --font: "Eurostile", "Segoe UI", system-ui, sans-serif;
+    --scale: 1;
+  }
+  html, body {height:100%;margin:0;background:var(--bg);color:var(--text);font-family:var(--font);}
+  .grid-bg {background:linear-gradient(0deg, rgba(255,255,255,0.04) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+            background-size:16px 16px;}
+  #lockScreen {display:grid;place-items:center;height:100vh;background:#050b16;}
+  .lock-panel {width:min(560px,92vw);background:#0a1629;border:1px solid #203459;border-radius:16px;padding:28px;}
+  .lock-input {display:flex;gap:10px;margin-top:10px;}
+  .lock-input input {flex:1;padding:12px;background:#0a1426;color:var(--text);border:1px solid #1e3356;border-radius:8px;}
+  .lock-input button {padding:12px 16px;background:var(--btn);color:var(--text);border:1px solid #29426f;border-radius:8px;cursor:pointer;}
+  #app {display:none;height:100vh;}
+  .chrome {display:grid;grid-template-rows:58px 1fr 42px;height:100%;}
+  .topbar {display:flex;align-items:center;gap:12px;padding:8px 12px;background:#0b1323;}
+  .title {font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#bcd7ff;}
+  .badge {padding:4px 8px;border-radius:999px;font-size:12px;border:1px solid #2c4c83;color:#bcd7ff;background:#142545;}
+  .spacer {flex:1;}
+  .toolbar {display:flex;gap:8px;}
+  .btn {background:var(--btn);color:var(--text);border:1px solid #29426f;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px;}
+  .btn:hover {background:var(--btn-hover);}
+  .btn-danger {border-color:#803232;background:#2a0f12;}
+  .btn-danger:hover {background:#3a1418;}
+  .btn-yellow {border-color:#7a6721;background:#2a240f;}
+  .btn-yellow:hover {background:#3a3115;}
+  .btn-green {border-color:#1f6b45;background:#0f2a1d;}
+  .btn-green:hover {background:#153626;}
+  .main {display:grid;grid-template-columns:260px 1fr;height:100%;}
+  .sidebar {border-right:1px solid #1b2b4a;background:var(--panel-dark);overflow:auto;}
+  .section-title {padding:14px 14px 8px;font-size:13px;color:var(--text-dim);text-transform:uppercase;}
+  .nav {display:grid;gap:6px;padding:6px 8px 14px;}
+  .nav button {text-align:left;background:transparent;border:1px solid #243a61;color:var(--text);padding:10px;border-radius:10px;cursor:pointer;}
+  .nav button.active {background:#142545;}
+  .content {position:relative;overflow:auto;background:var(--panel);}
+  .alert-bar {position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #1b2b4a;}
+  .alert-indicator {width:10px;height:10px;border-radius:999px;}
+  .alert-green {background:var(--alert-green);}
+  .alert-yellow {background:var(--alert-yellow);}
+  .alert-red {background:var(--alert-red);}
+  .zoom {display:flex;gap:6px;margin-left:auto;}
+  .zoom input[type="range"] {width:160px;}
+  .page {transform-origin:0 0;transform:scale(var(--scale));padding:18px;}
+  .card {background:#0f1a2e;border:1px solid #203459;border-radius:12px;padding:14px;margin-bottom:14px;}
+  .card h3 {margin:0 0 8px;}
+  .label {color:var(--text-dim);font-size:12px;text-transform:uppercase;}
+  .footer {display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #1b2b4a;background:#0b1323;font-size:12px;color:var(--text-dim);}
+</style>
+</head>
+<body class="grid-bg">
+
+<!-- Lock Screen -->
+<section id="lockScreen">
+  <div class="lock-panel">
+    <h2>Enterprise Database</h2>
+    <p>Access code required: 246700</p>
+    <div class="lock-input">
+      <input id="codeInput" type="password" maxlength="6" placeholder="Enter code"/>
+      <button id="unlockBtn">Unlock</button>
+    </div>
+    <div id="lockAlert" style="color:red;margin-top:10px;"></div>
+  </div>
+</section>
+
+<!-- App -->
+<section id="app">
+  <div class="chrome">
+    <div class="topbar">
+      <div class="title">NX-01 Database</div>
+      <div class="badge" id="alertBadge">Alert: Green</div>
+      <div class="spacer"></div>
+      <div class="toolbar">
+        <button class="btn" id="downloadPageBtn">Download page</button>
+        <button class="btn" id="speakBtn">Speak page</button>
+        <button class="btn-yellow" id="yellowAlertBtn">Yellow alert</button>
+        <button class="btn-green" id="greenAlertBtn">Green alert</button>
+        <button class="btn-danger" id="redAlertBtn">Red alert</button>
+        <button class="btn" id="logoutBtn">Log out</button>
+      </div>
+    </div>
+    <div class="main">
+      <aside class="sidebar">
+        <div class="section-title">Data files</div>
+        <div class="nav" id="nav"></div>
+      </aside>
+      <main class="content">
+        <div class="alert-bar">
+          <div class="label">Status</div>
+          <div id="alertIndicator" class="alert-indicator alert-green"></div>
+          <div class="zoom">
+            <div class="label">Zoom</div>
+            <input id="zoomRange" type="range" min="0.75" max="1.75" step="0.05" value="1"/>
+          </div>
+        </div>
+        <article class="page" id="page"></article>
+      </main>
+    </div>
+    <div class="footer">
+      <div>Auto-fit enabled</div><div class="spacer"></div><div>Starfleet Command</div>
+    </div>
+  </div>
+</section>
+
+<script>
+const DATA_FILES = [
+  {id:"NX-01-Systems",title:"Enterprise NX-01 Systems Overview",summary:"Propulsion, tactical, sensors, life support.",content:"The Enterprise NX-01 embodies early Starfleet innovation..."},
+  {id:"Warp-Theory",title:"Warp propulsion theory",summary:"Warp field geometry and antimatter regulation.",content:"Warp theory in Starfleet engineering focuses on subspace domain manipulation..."},
+  {id:"First-Contact-Protocols",title:"First Contact protocols",summary:"Guidelines for cultural assessment and ethical engagement.",content:"Starfleet's First Contact doctrine emphasizes informed consent..."}
+];
+
+const STATE={currentId:DATA_FILES[0].id,alert:"green",scale:1,notesDownloadedOnce:false};
+const el={lockScreen:document.getElementById("lockScreen"),codeInput:document.getElementById("codeInput"),
+unlockBtn:document.getElementById("unlockBtn"),lockAlert:document.getElementById("lockAlert

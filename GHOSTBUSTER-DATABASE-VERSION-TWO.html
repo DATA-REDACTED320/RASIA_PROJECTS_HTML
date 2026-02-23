@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ghostbusters Unified Manual</title>
+  <style>
+    body {
+      font-family: 'Courier New', Courier, monospace;
+      margin: 0;
+      display: flex;
+      background-color: #111;
+      color: #eee;
+    }
+    #sidebar {
+      width: 250px;
+      background-color: #222;
+      padding: 20px;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    #sidebar h2 {
+      color: #00ffcc;
+      font-size: 1.2em;
+    }
+    #sidebar ul {
+      list-style: none;
+      padding: 0;
+    }
+    #sidebar li {
+      margin: 10px 0;
+    }
+    #sidebar a {
+      color: #eee;
+      text-decoration: none;
+    }
+    #main {
+      flex-grow: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    #searchBar {
+      margin-bottom: 20px;
+    }
+    input[type="text"] {
+      width: 300px;
+      padding: 8px;
+      font-size: 1em;
+    }
+    button {
+      padding: 8px 12px;
+      font-size: 1em;
+      background-color: #00ffcc;
+      border: none;
+      cursor: pointer;
+    }
+    #results {
+      margin-top: 20px;
+    }
+    .result {
+      background-color: #333;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-left: 4px solid #00ffcc;
+    }
+    section {
+      margin-bottom: 40px;
+    }
+    h2 {
+      color: #00ffcc;
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <h2>Manual Sections</h2>
+    <ul>
+      <li><a href="#proton_pack">Proton Pack</a></li>
+      <li><a href="#ghost_trap">Ghost Trap</a></li>
+      <li><a href="#ecto_unit">Ecto Containment Unit</a></li>
+      <li><a href="#ecto_1">Ecto-1 Vehicle</a></li>
+      <li><a href="#taxonomy">Paranormal Taxonomy</a></li>
+      <li><a href="#pke_energy">Psychokinetic Energy</a></li>
+      <li><a href="#gear">Uniforms & Gear</a></li>
+      <li><a href="#operations">Field Operations</a></li>
+      <li><a href="#protocol_book">Protocol Book</a></li>
+    </ul>
+  </div>
+
+  <div id="main">
+    <div id="searchBar">
+      <input type="text" id="searchInput" placeholder="Search term..." />
+      <button onclick="searchManual()">Find</button>
+    </div>
+
+    <div id="content">
+      <h1>Ghostbusters Unified Technical Manual</h1>
+      <p>Welcome to the complete Ghostbusters operational and technical guide, written in the spirit of Albert Einstein. This manual includes all scientific systems and field protocols for ghost containment and neutralization.</p>
+
+      <section id="proton_pack">
+        <h2>Proton Pack</h2>
+        <p>The proton pack is a wearable cyclotron accelerator designed to emit a focused stream of positively charged particles. This stream, colloquially known as the "proton stream," is used to entangle and destabilize ectoplasmic entities. The theoretical foundation lies in the manipulation of subatomic cohesion fields, where the emitted particles resonate at a frequency that disrupts the ghost's quantum matrix.</p>
+        <p>The pack's core contains a miniature synchrotron, spinning protons at relativistic speeds. The energy output is governed by the modified equation \( E = \gamma mc^2 \), where \( \gamma \) accounts for the relativistic mass increase due to spectral interference.</p>
+      </section>
+
+      <section id="ghost_trap">
+        <h2>Ghost Trap</h2>
+        <p>The ghost trap is a portable containment device that utilizes a micro-singularity stabilized by magnetic confinement. When activated, the trap opens a dimensional aperture that mimics a zero-point energy field, drawing in and suspending the ghost in a state of temporal stasis.</p>
+        <p>The trap’s internal matrix is encoded with a harmonic frequency that resonates with the ghost’s ectoplasmic signature, ensuring containment integrity. The ghost trap achieves this by creating a localized gravitational well, balanced by a rotating plasma ring.</p>
+      </section>
+
+      <section id="ecto_unit">
+        <h2>Ecto Containment Unit</h2>
+        <p>The Ecto Containment Unit (ECU) is the final repository for captured entities. It operates on the principle of dimensional folding, storing ghosts in a pocket universe stabilized by tachyon pulses. The interior of the ECU is a Möbius manifold, allowing infinite storage capacity within a finite volume.</p>
+        <p>Ghosts are suspended in a harmonic matrix where entropy is reversed, preventing decay or escape. Regular maintenance includes recalibrating the tachyon emitters and verifying the integrity of the dimensional seals.</p>
+      </section>
+
+      <section id="ecto_1">
+        <h2>Ecto-1 Vehicle</h2>
+        <p>Ecto-1 is a modified 1959 Cadillac ambulance. It includes a fusion core, spectral shielding, and a PKE radar array. The vehicle’s suspension system is reinforced with anti-graviton coils, allowing for rapid deployment across urban terrain.</p>
+        <p>Its siren emits a frequency that disrupts low-level ectoplasmic fields. The onboard computer uses a probabilistic ghost prediction algorithm based on Einstein’s field equations adapted for psychokinetic anomalies.</p>
+      </section>
+
+      <section id="taxonomy">
+        <h2>Paranormal Taxonomy</h2>
+        <p>Ghosts are classified by origin, behavior, and energy signature. Class I are benign echoes; Class V are full-roaming vapors; Class VII are demonic manifestations. Each class exhibits unique quantum signatures, measurable via PKE fluctuations and entropy decay rates.</p>
+        <p>Einstein’s theories on spacetime curvature help explain the dimensional leakage that allows these entities to manifest. The taxonomy is updated regularly based on field data and spectral evolution patterns.</p>
+      </section>
+
+      <section id="pke_energy">
+        <h2>Psychokinetic Energy</h2>
+        <p>PKE is the measurable force emitted by paranormal entities. It is analogous to electromagnetic radiation but exists in a higher-dimensional field. The PKE meter detects fluctuations in local quantum foam, indicating spectral presence.</p>
+        <p>Einstein’s tensor equations are adapted to model PKE flow, allowing for predictive mapping of ghost movement. The meter’s antenna is tuned to detect subatomic tremors in the ectoplasmic spectrum.</p>
+      </section>
+
+      <section id="gear">
+        <h2>Uniforms & Gear</h2>
+        <p>Ghostbuster suits are constructed from Kevlar-weave with embedded EM shielding. Goggles detect infrared and ultraviolet anomalies. Gloves are lined with anti-ectoplasmic mesh. Utility belts contain trap cartridges, PKE meters, and emergency neutron grenades.</p>
+        <p>Each piece of gear is calibrated to minimize interference with the proton stream and maximize operator safety. Einstein’s principles of relativity inform the design of time-dilation resistant materials used in the suits.</p>
+      </section>
+
+      <section id="operations">
+        <h2>Field Operations</h2>
+        <p>Capture protocols involve triangulation, proton stream entanglement, and trap deployment. Team roles are assigned based on spectral density and threat level. Emergency procedures include containment breach lockdown and dimensional inversion protocols.</p>
+        <p>Einstein’s work on non-locality and quantum entanglement provides the theoretical basis for multi-stream ghost capture. Coordination is essential to prevent feedback loops and energy overloads.</p>
+      </section>
+
+      <section id="protocol_book">
+        <h2>Ghostbusters Protocol Book</h2>
+        <p>This classified manual outlines operational protocols for ghost containment, team coordination, and emergency response. Authored in the spirit of Einsteinian logic and quantum ethics.</p>
+
+        <h3>Containment Protocols</h3>
+        <p>All captured entities must be transferred to the Ecto Containment Unit within 30 minutes. Use neutron stabilization fields during transfer. Avoid direct eye contact with Class VII entities.</p>
+
+        <h3>Emergency Procedures</h3>
+        <p>In case of containment breach, activate the dimensional lockdown sequence. Evacuate non-essential personnel. Engage backup proton streams at 120% output.</p>
+
+        <h3>Team Roles</h3>
+        <p>Each Ghostbuster is assigned a tactical role: Stream Controller, Trap Technician, PKE Analyst, and Containment Officer. Roles rotate every 72 hours to prevent psychokinetic fatigue.</p>
+

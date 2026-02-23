@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CYBERDYNE SYSTEMS – ACCESS TERMINAL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      background: #0a0a0a;
+      color: #66d9ff;
+      font-family: "Share Tech Mono", Consolas, monospace;
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .lockscreen, .main {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lockscreen {
+      flex-direction: column;
+      background: #000;
+      z-index: 10;
+    }
+    .logo {
+      width: 160px;
+      height: 160px;
+      background: url("cyberdyne_logo.png") no-repeat center/contain;
+      margin-bottom: 20px;
+      filter: brightness(0) saturate(100%) invert(74%) sepia(12%) saturate(2000%) hue-rotate(160deg);
+    }
+    .prompt { font-size: 14px; margin-bottom: 8px; letter-spacing: 0.12em; }
+    .code-input {
+      background: #111; border: 1px solid #3399cc; color: #66d9ff;
+      font-family: inherit; font-size: 16px; padding: 6px 10px;
+      text-align: center; letter-spacing: 0.2em; outline: none;
+    }
+    .error { color: #99e6ff; font-size: 12px; margin-top: 6px; opacity: 0.8; }
+    .main {
+      display: none;
+      padding: 16px;
+      gap: 16px;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+    }
+    .panel {
+      border: 1px solid #3399cc;
+      padding: 12px;
+      background: rgba(102,217,255,0.05);
+      box-shadow: 0 0 12px rgba(102,217,255,0.25);
+    }
+    .section-title {
+      font-size: 12px; color: #ccefff; opacity: 0.8;
+      margin-bottom: 6px; letter-spacing: 0.12em;
+    }
+    .blueprint-container { position: relative; width: 100%; max-height: 400px; overflow: hidden; }
+    .blueprint-container img { width: 100%; display: block; opacity: 0.85; filter: contrast(120%) brightness(90%); }
+    .hotspot {
+      position: absolute; width: 24px; height: 24px;
+      border: 2px solid #66d9ff; border-radius: 50%;
+      cursor: pointer; background: rgba(102,217,255,0.2);
+      transition: transform 0.2s;
+    }
+    .hotspot:hover { transform: scale(1.3); background: rgba(102,217,255,0.5); }
+    #blueprint-info { margin-top: 8px; font-size: 12px; color: #ccefff; }
+    /* Text Editor */
+    .editor {
+      width: 100%; height: 200px;
+      background: #111; color: #66d9ff;
+      border: 1px solid #3399cc;
+      font-family: inherit; font-size: 13px;
+      padding: 8px; resize: vertical;
+    }
+    .editor-controls {
+      margin-top: 6px; display: flex; gap: 8px;
+    }
+    .btn {
+      background: #0a0a0a; border: 1px solid #3399cc;
+      color: #66d9ff; font-family: inherit; font-size: 12px;
+      padding: 4px 10px; cursor: pointer;
+    }
+    .btn:hover { background: rgba(102,217,255,0.1); }
+  </style>
+</head>
+<body>
+  <!-- Lock Screen -->
+  <div class="lockscreen" id="lockscreen">
+    <div class="logo"></div>
+    <div class="prompt">ENTER ACCESS CODE</div>
+    <input type="password" maxlength="6" class="code-input" id="codeInput" autofocus />
+    <div class="error" id="errorMsg"></div>
+  </div>
+
+  <!-- Main Interface -->
+  <div class="main" id="main">
+    <!-- Diagnostics -->
+    <div class="panel">
+      <div class="section-title">SYSTEM DIAGNOSTICS</div>
+      <div id="diagnostics">CPU: 0% | THERM: 0% | TARGET: 0%</div>
+    </div>
+
+    <!-- Blueprint -->
+    <div class="panel">
+      <div class="section-title">T-800 BLUEPRINT</div>
+      <div class="blueprint-container">
+        <img src="t800_blueprint.png" alt="T-800 Blueprint">
+        <div class="hotspot" data-info="Optical Sensors" style="top:20%; left:45%;"></div>
+        <div class="hotspot" data-info="CPU Neural Net Processor" style="top:35%; left:50%;"></div>
+        <div class="hotspot" data-info="Hydraulic Actuators" style="top:65%; left:40%;"></div>
+        <div class="hotspot" data-info="Power Core" style="top:80%; left:50%;"></div>
+      </div>
+      <div id="blueprint-info">Hover over components…</div>
+    </div>
+
+    <!-- Text Editor Subsystem -->
+    <div class="panel" style="grid-column: 1 / span 2;">
+      <div class="section-title">SUB-SYSTEM: TEXT EDITOR</div>
+      <textarea id="editor" class="editor" placeholder="Type mission notes, logs, or directives here..."></textarea>
+      <div class="editor-controls">
+        <button class="btn" onclick="saveText()">SAVE</button>
+        <button class="btn" onclick="clearText()">CLEAR</button>
+      </div>
+      <div id="editor-status" style="font-size:11px; color:#99e6ff; margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <script>
+    // Lock screen logic
+    const codeInput = document.getElementById("codeInput");
+    const lockscreen = document.getElementById("lockscreen");
+    const main = document.getElementById("main");
+    const errorMsg = document.getElementById("errorMsg");
+
+    codeInput.addEventListener("keyup", () => {
+      if (codeInput.value.length === 6) {
+        if (codeInput.value === "246700") {
+          lockscreen.style.display = "none";
+          main.style.display = "grid";
+        } else {
+          errorMsg.textContent = "ACCESS DENIED";
+          codeInput.value = "";
+        }
+      }
+    });
+
+    // Diagnostics simulation
+    setInterval(() => {
+      const cpu = Math.floor(Math.random()*100);
+      const therm = Math.floor(Math.random()*100);
+      const tgt = Math.floor(Math.random()*100);
+      document.getElementById("diagnostics").textContent =
+        `CPU: ${cpu}% | THERM: ${therm}% | TARGET: ${tgt}%`;
+    }, 1000);
+
+    // Blueprint interactivity
+    document.querySelectorAll(".hotspot").forEach(h => {
+      h.addEventListener("mouseenter", () => {
+        document.getElementById("blueprint-info").textContent =
+          "Subsystem: " + h.dataset.info;
+      });
+      h.addEventListener("mouseleave", () => {
+        document.getElementById("blueprint-info").textContent =
+          "Hover over components…";
+      });
+    });
+
+    // Text Editor functions
+    function saveText() {
+      const text = document.getElementById("editor").value;
+      localStorage.setItem("cyberdyne_notes", text);
+      document.getElementById("editor-status").textContent = "Saved at " + new Date().toLocaleTimeString();
+    }
+    function clearText() {
+      document.getElementById("editor").value = "";
+      document.getElementById("editor-status").textContent = "Cleared";
+    }
+    // Load saved text if exists
+    window.addEventListener("load", () => {
+      const saved = localStorage.getItem("cyberdyne_notes");
+      if (saved) document.getElementById("editor").value = saved;
+    });
+  </script>
+</body>
+</html>

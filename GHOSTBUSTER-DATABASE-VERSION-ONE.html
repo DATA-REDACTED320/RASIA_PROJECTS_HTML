@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ghostbusters 1984 Tech Database — Virtual Pager</title>
+<style>
+  body {
+    background: black;
+    color: #00bfff;
+    font-family: "Courier New", monospace;
+    margin: 0; padding: 10px;
+  }
+  h1, h2 { border-bottom: 1px solid #00bfff; }
+  .output {
+    border: 1px solid #00bfff;
+    padding: 8px;
+    height: 250px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    margin-bottom: 10px;
+  }
+  button {
+    background: black;
+    border: 1px solid #00bfff;
+    color: #00bfff;
+    padding: 4px 8px;
+    margin: 2px;
+    cursor: pointer;
+  }
+  .status { font-size: 14px; margin-top: 6px; }
+  .search { margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>Ghostbusters Technical Database (1984)</h1>
+
+<h2>Equipment Index</h2>
+<div>
+  <button onclick="runDiag('Proton Pack')">Proton Pack</button>
+  <button onclick="runDiag('Neutrona Wand')">Neutrona Wand</button>
+  <button onclick="runDiag('P.K.E. Meter')">P.K.E. Meter</button>
+  <button onclick="runDiag('Ghost Trap')">Ghost Trap</button>
+  <button onclick="runDiag('Ecto Goggles')">Ecto Goggles</button>
+  <button onclick="runDiag('Containment Unit')">Containment Unit</button>
+  <button onclick="runDiag('Ecto-1 Vehicle')">Ecto-1 Vehicle</button>
+</div>
+
+<h2>Database Entry (Paged Technobabble)</h2>
+<div class="output" id="entry">[SYSTEM READY] Press Start Stream to begin generating technobabble…</div>
+
+<div>
+  <button onclick="startStream()">Start Stream</button>
+  <button onclick="stopStream()">Stop</button>
+  <button onclick="prevPage()">Prev Page</button>
+  <button onclick="nextPage()">Next Page</button>
+  <button onclick="jumpEnd()">Jump to End</button>
+</div>
+
+<div class="search">
+  <input id="searchBox" type="text" placeholder="Search term…" />
+  <button onclick="searchTerm()">Search</button>
+</div>
+
+<div class="status" id="status">Words: 0 | Page 0/0</div>
+
+<h2>Diagnostic Terminal</h2>
+<div class="output" id="terminal">[DIAGNOSTIC MODE STANDBY]</div>
+
+<script>
+/* --- Technobabble generator --- */
+const phrases = {
+  openers: ["Subsystem:", "Diagnostic:", "Calibration:", "Hazard:", "Phase log:"],
+  nouns: ["cyclotron","muon haze","flux lattice","positron pipe","torsion spline","ecto-gasket","containment wall","spectral film"],
+  verbs: ["dampens","amplifies","phase-locks","interleaves","stabilizes","biases","crosslinks","attenuates"],
+  qualifiers: ["under load","at idle","during lasso mode","post-purge","with grid noise","in urban EM soup"],
+  numerics: ["13.37 MHz","0.8 MV","2.4 kJ/s","47 mT","±3.2%","1.21 GW"]
+};
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function line(){ return `${pick(phrases.openers)} ${pick(phrases.nouns)} ${pick(phrases.verbs)} ${pick(phrases.nouns)} ${pick(phrases.qualifiers)} @ ${pick(phrases.numerics)}.`; }
+
+/* --- Pager system --- */
+let buffer = [];          // all lines generated
+let pageSize = 100;       // lines per page
+let currentPage = 0;
+let totalWords = 0;
+let timer = null;
+
+function renderPage(){
+  const entry = document.getElementById('entry');
+  const start = currentPage * pageSize;
+  const end = start + pageSize;
+  const slice = buffer.slice(start,end);
+  entry.textContent = slice.join("\n") || "[No data on this page]";
+  document.getElementById('status').textContent =
+    `Words: ${totalWords} | Page ${currentPage+1}/${Math.max(1,Math.ceil(buffer.length/pageSize))}`;
+}
+
+function addLine(){
+  const l = line();
+  buffer.push(l);
+  totalWords += l.split(/\s+/).length;
+  if (buffer.length > 5000) buffer = buffer.slice(buffer.length-5000); // cap
+  currentPage = Math.floor(buffer.length/pageSize)-1;
+  renderPage();
+}
+
+function startStream(){ if (!timer) timer = setInterval(addLine, 50); }
+function stopStream(){ clearInterval(timer); timer=null; }
+function prevPage(){ if (currentPage>0){ currentPage--; renderPage(); } }
+function nextPage(){ if ((currentPage+1)*pageSize < buffer.length){ currentPage++; renderPage(); } }
+function jumpEnd(){ currentPage = Math.floor(buffer.length/pageSize)-1; renderPage(); }
+
+/* --- Search --- */
+function searchTerm(){
+  const term = document.getElementById('searchBox').value.toLowerCase();
+  if (!term) return;
+  const idx = buffer.findIndex(l => l.toLowerCase().includes(term));
+  if (idx >= 0){
+    currentPage = Math.floor(idx/pageSize);
+    renderPage();
+    alert("Found on page " + (currentPage+1));
+  } else {
+    alert("Not found in current buffer (only last 5000 lines kept).");
+  }
+}
+
+/* --- Diagnostics --- */
+function runDiag(device){
+  const term = document.getElementById('terminal');
+  const diags = {
+    "Proton Pack": "[DIAG] Proton Pack\n- Overheating cyclotron\n- Action: Vent excess energy\n- Warning: Do NOT cross streams",
+    "Neutrona Wand": "[DIAG] Neutrona Wand\n- Beam misalignment\n- Action: Adjust focusing crystal\n- Safety: Avoid indoor discharge",
+    "P.K.E. Meter": "[DIAG] P.K.E. Meter\n- Low battery\n- Action: Replace power cell\n- Note: Sensitive to EM fields",
+    "Ghost Trap": "[DIAG] Ghost Trap\n- Trap full\n- Action: Empty into Containment Unit\n- Safety: Do not open manually",
+    "Ecto Goggles": "[DIAG] Ecto Goggles\n- Blurry overlay\n- Action: Clean polarized lenses\n- Note: Effective for invisible entities",
+    "Containment Unit": "[DIAG] Containment Unit\n- Pressure build-up\n- Action: Perform emergency purge\n- Warning: Catastrophic failure possible",
+    "Ecto-1 Vehicle": "[DIAG] Ecto-1 Vehicle\n- Siren malfunction\n- Action: Replace siren fuse\n- Note: Nuclear accelerator requires service"
+  };
+  term.textContent = diags[device] || "[Unknown device]";
+}
+</script>
+</body>
+</html>

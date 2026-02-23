@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Starfleet Database | NX-01 Style</title>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --panel: #101725;
+    --panel-dark: #0d1421;
+    --accent: #2f95ff;
+    --accent-2: #14d18f;
+    --accent-3: #ffd54f;
+    --alert-green: #12c766;
+    --alert-yellow: #f1c40f;
+    --alert-red: #ff3b3b;
+    --text: #e8f1ff;
+    --text-dim: #b8c7d9;
+    --grid: #1a2233;
+    --btn: #16243b;
+    --btn-hover: #1d2b47;
+    --lock: #0e1a2f;
+    --font: "Eurostile", "Bank Gothic", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --scale: 1;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+  }
+
+  /* Subtle LCARS/Enterprise vibe */
+  .grid-bg {
+    background:
+      linear-gradient(0deg, rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 16px 16px, 16px 16px;
+  }
+
+  /* Lock screen */
+  #lockScreen {
+    display: grid;
+    place-items: center;
+    height: 100vh;
+    background: radial-gradient(1200px 600px at 50% 30%, #0f172a 0%, #08101f 60%, #050b16 100%);
+  }
+  .lock-panel {
+    width: min(560px, 92vw);
+    background: linear-gradient(180deg, var(--lock), #0a1629);
+    border: 1px solid #203459;
+    box-shadow: 0 0 0 2px #0a1629 inset, 0 24px 60px rgba(0,0,0,0.5);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .lock-title {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 18px;
+  }
+  .lock-badge {
+    background: #18345a; color: #bcd7ff;
+    padding: 6px 10px; border-radius: 999px; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    border: 1px solid #28508e;
+  }
+  .lock-code {
+    margin: 12px 0 18px; color: var(--text-dim);
+    font-size: 14px; letter-spacing: 0.06em;
+  }
+  .lock-input {
+    display: flex; gap: 10px; margin-top: 10px;
+  }
+  .lock-input input {
+    flex: 1;
+    padding: 12px 14px;
+    background: #0a1426; color: var(--text);
+    border: 1px solid #1e3356; border-radius: 8px;
+    outline: none; font-size: 16px;
+  }
+  .lock-input button {
+    padding: 12px 16px;
+    background: var(--btn); color: var(--text);
+    border: 1px solid #29426f; border-radius: 8px; cursor: pointer;
+  }
+  .lock-input button:hover { background: var(--btn-hover); }
+  .lock-footer {
+    margin-top: 12px; font-size: 12px; color: var(--text-dim);
+  }
+  .lock-alert {
+    margin-top: 10px; color: var(--alert-red); font-size: 13px; min-height: 18px;
+  }
+
+  /* App shell */
+  #app {
+    display: none;
+    height: 100vh;
+  }
+  .chrome {
+    display: grid;
+    grid-template-rows: 58px 1fr 42px;
+    height: 100%;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #0e182a, #0b1323);
+    border-bottom: 1px solid #1b2b4a;
+  }
+  .title {
+    font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #bcd7ff;
+  }
+  .badge {
+    padding: 4px 8px; border-radius: 999px; font-size: 12px;
+    border: 1px solid #2c4c83; color: #bcd7ff; background: #142545;
+  }
+  .spacer { flex: 1; }
+
+  .toolbar {
+    display: flex; gap: 8px;
+  }
+  .btn {
+    background: var(--btn); color: var(--text);
+    border: 1px solid #29426f; border-radius: 8px;
+    padding: 8px 12px; cursor: pointer; font-size: 14px;
+  }
+  .btn:hover { background: var(--btn-hover); }
+  .btn-danger { border-color: #803232; background: #2a0f12; }
+  .btn-danger:hover { background: #3a1418; }
+  .btn-yellow { border-color: #7a6721; background: #2a240f; }
+  .btn-yellow:hover { background: #3a3115; }
+  .btn-green { border-color: #1f6b45; background: #0f2a1d; }
+  .btn-green:hover { background: #153626; }
+
+  .main {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 0;
+    height: 100%;
+    background: var(--panel);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    border-right: 1px solid #1b2b4a;
+    background: linear-gradient(180deg, var(--panel), var(--panel-dark));
+    overflow: auto;
+  }
+  .section-title {
+    padding: 14px 14px 8px;
+    font-size: 13px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.12em;
+  }
+  .nav {
+    display: grid; gap: 6px; padding: 6px 8px 14px;
+  }
+  .nav button {
+    text-align: left;
+    background: transparent; border: 1px solid #243a61;
+    color: var(--text); padding: 10px 10px;
+    border-radius: 10px; cursor: pointer; font-size: 14px;
+  }
+  .nav button.active { background: #142545; }
+
+  /* Content area */
+  .content {
+    position: relative;
+    overflow: auto;
+    background: var(--panel);
+  }
+  .alert-bar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-bottom: 1px solid #1b2b4a;
+  }
+  .alert-indicator {
+    width: 10px; height: 10px; border-radius: 999px;
+    box-shadow: 0 0 12px rgba(0,0,0,0.6);
+  }
+  .alert-green { background: var(--alert-green); }
+  .alert-yellow { background: var(--alert-yellow); }
+  .alert-red { background: var(--alert-red); }
+  .zoom {
+    display: flex; gap: 6px; margin-left: auto;
+  }
+  .zoom input[type="range"] { width: 160px; }
+
+  .page {
+    transform-origin: 0 0;
+    transform: scale(var(--scale));
+    transition: transform 120ms ease;
+    padding: 18px;
+    min-height: calc(100% - 42px);
+  }
+  .card {
+    background: #0f1a2e;
+    border: 1px solid #203459;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card h3 { margin: 0 0 8px; font-weight: 600; letter-spacing: 0.04em; }
+  .label { color: var(--text-dim); font-size: 12px; text-transform: uppercase; letter-spacing: 0.2em; }
+
+  /* Notes drawer */
+  .notes {
+    position: fixed; right: 16px; bottom: 58px; width: min(420px, 86vw);
+    background: #0f1a2e; border: 1px solid #203459; border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    overflow: hidden;
+  }
+  .notes header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px; border-bottom: 1px solid #203459;
+  }
+  .notes textarea {
+    width: 100%; height: 160px; padding: 10px; resize: vertical;
+    background: #091225; color: var(--text);
+    border: none; outline: none; font-size: 14px;
+  }
+  .notes .actions {
+    display: flex; gap: 8px; padding: 10px; border-top: 1px solid #203459;
+  }
+
+  /* Footer */
+  .footer {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-top: 1px solid #1b2b4a;
+    background: linear-gradient(180deg, #0b1323, #0e182a);
+    font-size: 12px; color: var(--text-dim);
+  }
+
+  /* Responsive */
+  @media (max-width: 880px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .notes { right: 10px; left: 10px; width: auto; }
+  }
+</style>
+</head>
+<body class="grid-bg">
+
+<!-- Lock Screen -->
+<section id="lockScreen" aria-label="Starfleet lock screen">
+  <div class="lock-panel" role="dialog" aria-modal="true">
+    <div class="lock-title">
+      <div class="lock-badge">Starfleet Secure Access</div>
+      <h2 style="margin:0;">Enterprise Database</h2>
+    </div>
+    <div class="lock-code">Access code required: 246700</div>
+    <div class="lock-input">
+      <input id="codeInput" type="password" inputmode="numeric" maxlength="6" placeholder="Enter access code" aria-label="Access code" />
+      <button id="unlockBtn">Unlock</button>
+    </div>
+    <div class="lock-alert" id="lockAlert"></div>
+    <div class="lock-footer">Unauthorized access is prohibited. Logged attempts are reviewed by Starfleet Command.</div>
+  </div>
+</section>
+
+<!-- App -->
+<section id="app" aria-label="Starfleet database application">
+  <div class="chrome">
+    <div class="topbar">
+      <div class="title">NX-01 Database</div>
+      <div class="badge" id="alertBadge">Alert: Green</div>
+      <div class="spacer"></div>
+      <div class="toolbar">
+        <button class="btn" id="downloadPageBtn" title="Download current page">Download page</button>
+        <button class="btn" id="speakBtn" title="Text-to-voice">Speak page</button>
+        <button class="btn-yellow" id="yellowAlertBtn" title="Set yellow alert">Yellow alert</button>
+        <button class="btn-green" id="greenAlertBtn" title="Set green alert">Green alert</button>
+        <button class="btn-danger" id="redAlertBtn" title="Set red alert">Red alert</button>
+        <button class="btn" id="settingsBtn">Settings</button>
+        <button class="btn" id="logoutBtn">Log out</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <aside class="sidebar" aria-label="Data file navigation">
+        <div class="section-title">Data files</div>
+        <div class="nav" id="nav"></div>
+
+        <div class="section-title">Utilities</div>
+        <div class="nav">
+          <button id="gen10kBtn">Generate 10,000 words</button>
+        </div>
+      </aside>
+
+      <main class="content" id="content">
+        <div class="alert-bar">
+          <div class="label">Status</div>
+          <div id="alertIndicator" class="alert-indicator alert-green" aria-label="Alert indicator"></div>
+          <div class="zoom">
+            <div class="label">Zoom</div>
+            <input id="zoomRange" type="range" min="0.75" max="1.75" step="0.05" value="1" />
+          </div>
+        </div>
+
+        <article class="page" id="page" aria-live="polite"></article>
+      </main>
+    </div>
+
+    <div class="footer">
+      <div>Auto-fit enabled</div>
+      <div class="spacer"></div>
+      <div>Starfleet Command • LCARS/Enterprise hybrid UI</div>
+    </div>
+  </div>
+
+  <!-- Notes Drawer -->
+  <section class="notes" aria-label="Notes">
+    <header>
+      <div class="label">Notes</div>
+      <div class="spacer"></div>
+      <button class="btn" id="downloadNotesBtn" title="Download notes as TXT">Download notes</button>
+      <button class="btn-danger" id="wipeUndownloadedBtn" title="Emergency wipe notes not downloaded">Emergency wipe</button>
+    </header>
+    <textarea id="notes" placeholder="Type mission notes here..."></textarea>
+    <div class="actions">
+      <button class="btn" id="clearNotesBtn">Clear</button>
+      <button class="btn" id="saveNotesBtn">Save to device</button>
+    </div>
+  </section>
+</section>
+
+<!-- Settings Modal -->
+<dialog id="settingsModal">
+  <form method="dialog" style="min-width: min(560px, 92vw); background:#0f1a2e; border:1px solid #203459; color:#e8f1ff; padding:18px; border-radius:12px;">
+    <h3 style="margin-top:0;">Settings</h3>
+    <div style="display:grid; gap:12px;">
+      <label style="display:flex; align-items:center; gap:8px;">
+        <span class="label">Voice rate</span>
+        <input id="voiceRate" type="range" min="0.5" max="2" step="0.1" value="1" />
+      </label>
+      <label style="display:flex; align-items:center; gap:8px;">
+        <span class="label">Voice pitch</span>
+        <input id="voicePitch" type="range" min="0" max="2" step="0.1" value="1" />
+      </label>
+      <label style="display:flex; align-items:center; gap:8px;">
+        <span class="label">Preferred voice</span>
+        <select id="voiceSelect"></select>
+      </label>
+      <label style="display:flex; align-items:center; gap:8px;">
+        <span class="label">High contrast</span>
+        <input id="highContrast" type="checkbox" />
+      </label>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn" value="cancel">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* -------------------------
+   Data: Add/extend data files
+-------------------------- */
+const DATA_FILES = [
+  {
+    id: "NX-01-Systems",
+    title: "Enterprise NX-01 Systems Overview",
+    summary: "A comprehensive dossier covering propulsion, tactical, sensors, and life support for the NX-01.",
+    content: `The Enterprise NX-01 embodies early Starfleet innovation...`
+  },
+  {
+    id: "Warp-Theory",
+    title: "Warp propulsion theory",
+    summary: "Foundational principles of warp field geometry, subspace dynamics, and antimatter regulation.",
+    content: `Warp theory in Starfleet engineering focuses on subspace domain manipulation...`
+  },
+  {
+    id: "First-Contact-Protocols",
+    title: "First Contact protocols",
+    summary: "Guidelines for cultural assessment, linguistic mediation, and ethical engagement during first contact.",
+    content: `Starfleet's First Contact doctrine emphasizes informed consent, non-interference, and cultural respect...`
+  }
+];
+
+/* -------------------------
+   State
+-------------------------- */
+const STATE = {
+  currentId: DATA_FILES[0]?.id,
+  alert: "green", // green | yellow | red
+  scale: 1,
+  notesDownloadedOnce: false
+};
+
+/* -------------------------
+   Elements
+-------------------------- */
+const el = {
+  lockScreen: document.getElementById("lockScreen"),
+  codeInput: document.getElementById("codeInput"),
+  unlockBtn: document.getElementById("unlockBtn"),
+  lockAlert: document.getElementById("lockAlert"),
+  app: document.getElementById("app"),
+  nav: document.getElementById("nav"),
+  page: document.getElementById("page"),
+  alertIndicator: document.getElementById("alertIndicator"),
+  alertBadge: document.getElementById("alertBadge"),
+  greenAlertBtn: document.getElementById("greenAlertBtn"),
+  yellowAlertBtn: document.getElementById("yellowAlertBtn"),
+  redAlertBtn: document.getElementById("redAlertBtn"),
+  downloadPageBtn: document.getElementById("downloadPageBtn"),
+  speakBtn: document.getElementById("speakBtn"),
+  zoomRange: document.getElementById("zoomRange"),
+  settingsBtn: document.getElementById("settingsBtn"),
+  settingsModal: document.getElementById("settingsModal"),
+  voiceRate: document.getElementById("voiceRate"),
+  voicePitch: document.getElementById("voicePitch"),
+  voiceSelect: document.getElementById("voiceSelect"),
+  highContrast: document.getElementById("highContrast"),
+  logoutBtn: document.getElementById("logoutBtn"),
+  gen10kBtn: document.getElementById("gen10kBtn"),
+  notes: document.getElementById("notes"),
+  downloadNotesBtn: document.getElementById("downloadNotesBtn"),
+  wipeUndownloadedBtn: document.getElementById("wipeUndownloadedBtn"),
+  clearNotesBtn: document.getElementById("clearNotesBtn"),
+  saveNotesBtn: document.getElementById("saveNotesBtn")
+};
+
+/* -------------------------
+   Lock screen
+-------------------------- */
+function tryUnlock() {
+  const code = el.codeInput.value.trim();
+  if (code === "246700") {
+    el.lockAlert.textContent = "";
+    el.lockScreen.style.display = "none";
+    el.app.style.display = "block";
+    renderNav();
+    renderPage();
+  } else {
+    el.lockAlert.textContent = "Invalid access code.";
+  }
+}
+el.unlockBtn.addEventListener("click", tryUnlock);
+el.codeInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") tryUnlock();
+});
+
+/* -------------------------
+   Navigation & page render
+-------------------------- */
+function renderNav() {
+  el.nav.innerHTML = "";
+  DATA_FILES.forEach(df => {
+    const b = document.createElement("button");
+    b.textContent = df.title;
+    b.className = STATE.currentId === df.id ? "active" : "";
+    b.addEventListener("click", () => {
+      STATE.currentId = df.id;
+      renderNav();
+      renderPage();
+    });
+    el.nav.appendChild(b);
+  });
+}
+
+function renderPage() {
+  const df = DATA_FILES.find(d => d.id === STATE.currentId);
+  if (!df) return;
+  el.page.innerHTML = `
+    <div class="card">
+      <div class="label">Data file</div>
+      <h3>${df.title}</h3>
+      <p style="color:var(--text-dim)">${df.summary}</p>
+    </div>
+    <div class="card">
+      <div class="label">Content</div>
+      <div id="pageContent" style="line-height:1.6">${escapeHtml(df.content).replace(/\n/g, "<br/>")}</div>
+    </div>
+    <div class="card">
+      <div class="label">Actions</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="downloadCurrentPage('txt')">Download TXT</button>
+        <button class="btn" onclick="downloadCurrentPage('html')">Download HTML</button>
+      </div>
+    </div>
+  `;
+  document.documentElement.style.setProperty("--scale", STATE.scale.toString());
+}
+
+/* -------------------------
+   Alerts
+-------------------------- */
+function setAlert(level) {
+  STATE.alert = level;
+  el.alertIndicator.className = "alert-indicator " + (level === "green" ? "alert-green" : level === "yellow" ? "alert-yellow" : "alert-red");
+  el.alertBadge.textContent = "Alert: " + (level[0].toUpperCase() + level.slice(1));
+}
+el.greenAlertBtn.addEventListener("click", () => setAlert("green"));
+el.yellowAlertBtn.addEventListener("click", () => setAlert("yellow"));
+el.redAlertBtn.addEventListener("click", () => setAlert("red"));
+
+/* -------------------------
+   Zoom
+-------------------------- */
+el.zoomRange.addEventListener("input", () => {
+  STATE.scale = parseFloat(el.zoomRange.value);
+  document.documentElement.style.setProperty("--scale", STATE.scale.toString());
+});
+
+/* -------------------------
+   Download current page
+-------------------------- */
+function downloadCurrentPage(fmt) {
+  const df = DATA_FILES.find(d => d.id === STATE.currentId);
+  if (!df) return;
+  const filenameBase = df.id.replace(/\s+/g, "_");
+
+  if (fmt === "txt") {
+    const blob = new Blob([`${df.title}\n\n${df.summary}\n\n${df.content}`], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filenameBase + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } else {
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${df.title}</title></head><body><h1>${df.title}</h1><p>${df.summary}</p><pre style="white-space:pre-wrap">${escapeHtml(df.content)}</pre></body></html>`;
+    const blob = new Blob([html], { type: "text/html" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filenameBase + ".html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+}
+el.downloadPageBtn.addEventListener("click", () => downloadCurrentPage("txt"));
+
+/* -------------------------
+   Text-to-voice
+-------------------------- */
+let VOICES = [];
+function loadVoices() {
+  VOICES = speechSynthesis.getVoices();
+  el.voiceSelect.innerHTML = "";
+  VOICES.forEach((v, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = `${v.name} (${v.lang})`;
+    el.voiceSelect.appendChild(opt);
+  });
+}
+if ("speechSynthesis" in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+function speakPage() {
+  const df = DATA_FILES.find(d => d.id === STATE.currentId);
+  if (!df || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${df.title}. ${df.summary}. ${df.content}`);
+  const vIndex = parseInt(el.voiceSelect.value || "0", 10);
+  u.voice = VOICES[vIndex] || null;
+  u.rate = parseFloat(el.voiceRate.value || "1");
+  u.pitch = parseFloat(el.voicePitch.value || "1");
+  speechSynthesis.speak(u);
+}
+el.speakBtn.addEventListener("click", speakPage);
+
+/* -------------------------
+   Settings
+-------------------------- */
+el.settingsBtn.addEventListener("click", () => {
+  el.settingsModal.showModal();
+});
+el.highContrast.addEventListener("change", () => {
+  document.body.style.filter = el.highContrast.checked ? "contrast(1.15) saturate(1.1)" : "none";
+});
+
+/* -------------------------
+   Logout
+-------------------------- */
+el.logoutBtn.addEventListener("click", () => {
+  // Stop speech and reset UI
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  el.app.style.display = "none";
+  el.lockScreen.style.display = "grid";
+  el.codeInput.value = "";
+});
+
+/* -------------------------
+   Notes: download/save/wipe
+-------------------------- */
+function downloadNotesTxt() {
+  const text = el.notes.value || "";
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "starfleet_notes.txt";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  STATE.notesDownloadedOnce = true;
+}
+el.downloadNotesBtn.addEventListener("click", downloadNotesTxt);
+
+el.saveNotesBtn.addEventListener("click", () => {
+  try {
+    localStorage.setItem("starfleet_notes", el.notes.value || "");
+    alert("Notes saved locally on this device.");
+  } catch (e) {
+    alert("Unable to save notes locally.");
+  }
+});
+
+el.clearNotesBtn.addEventListener("click", () => {
+  if (confirm("Clear notes? This cannot be undone.")) {
+    el.notes.value = "";
+  }
+});
+
+el.wipeUndownloadedBtn.addEventListener("click", () => {
+  if (!STATE.notesDownloadedOnce) {
+    el.notes.value = "";
+    try { localStorage.removeItem("starfleet_notes"); } catch(e){}
+    alert("Emergency wipe executed: notes not downloaded have been purged.");
+  } else {
+    alert("Notes were already downloaded; emergency wipe skipped.");
+  }
+});
+
+(function loadSavedNotes() {
+  try {
+    const saved = localStorage.getItem("starfleet_notes");
+    if (saved) el.notes.value = saved;
+  } catch(e){}
+})();
+
+/* -------------------------
+   10,000-word generator
+-------------------------- */
+function generateTenThousandWords() {
+  const df = DATA_FILES.find(d => d.id === STATE.currentId);
+  if (!df) return;
+  const targetWords = 10000;
+  const seed = `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur vehicula, arcu non feugiat varius, eros odio cursus magna, a aliquam nisl justo nec diam. `;
+  let out = "";
+  while (out.split(/\s+/).filter(Boolean).length < targetWords) {
+    out += seed;
+  }
+  df.content = out.trim();
+  renderPage();
+  alert("Current data file populated with ~10,000 words of placeholder text.");
+}
+el.gen10kBtn.addEventListener("click", generateTenThousandWords);
+
+/* -------------------------
+   Helpers
+-------------------------- */
+function escapeHtml(str) {
+  return (str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+</script>
+</body>
+</html>

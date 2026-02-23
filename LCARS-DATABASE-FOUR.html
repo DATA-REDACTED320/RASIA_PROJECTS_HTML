@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LCARS Starship Database — 300 ships + TNG-style terminal (single file)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0b0d12; --panel: #161b23; --text: #e7edf4;
+      --band: #e67e22; --accent: #f1c40f; --accent2: #e74c3c; --line: #2c3440;
+      --lcars-blue: #3fa7f3; --lcars-pink: #ff7aa8; --lcars-purple: #9b59b6; --lcars-teal: #2ecc71; --lcars-gold: #f5c16c;
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+    header { display:grid; grid-template-columns: 1fr auto; gap:16px; align-items:center; padding:16px; background:var(--band); color:#000; }
+    header .title { font-weight:800; letter-spacing:0.8px; }
+    main.layout { display:grid; grid-template-columns: 320px 1fr 360px; gap:16px; padding:16px; }
+    .panel { background:var(--panel); border:2px solid var(--line); border-radius:16px; padding:16px; }
+    .panel h2 { margin:0 0 8px; font-size:16px; color:var(--accent); }
+    .search-row { display:grid; grid-template-columns: 1fr auto auto auto; gap:8px; margin-bottom:12px; }
+    .search-input { width:100%; padding:10px 12px; border-radius:12px; border:1px solid #3a4452; background:#0e1217; color:var(--text); }
+    .btn { appearance:none; border:none; border-radius:12px; padding:10px 12px; background:var(--accent); color:#000; font-weight:700; cursor:pointer; }
+    .btn.secondary { background:var(--accent2); color:#fff; }
+    .btn.mini { padding:8px 10px; font-size:12px; border-radius:10px; }
+    .facet-group { display:grid; gap:8px; }
+    .facet { display:flex; align-items:center; justify-content:space-between; background:#12171d; padding:8px 10px; border-radius:12px; }
+    .facet select, .facet input[type="checkbox"] { background:#0f1318; color:var(--text); border:1px solid #3a4452; border-radius:8px; padding:6px; }
+    .result-list { display:grid; gap:10px; }
+    .result { background:#12171d; border:1px solid #2b323c; border-radius:14px; padding:12px; }
+    .result h3 { margin:0 0 6px; font-size:18px; color:var(--accent); }
+    .badge { display:inline-block; padding:2px 8px; border-radius:8px; font-size:11px; background:#29313b; margin-right:6px; }
+
+    .article { display:none; }
+    .article.active { display:block; }
+    .article header { display:flex; align-items:baseline; justify-content:space-between; background:transparent; padding:0; }
+    .infobox { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin:10px 0 16px; }
+    .infobox .field { background:#12171d; border:1px solid #2b323c; border-radius:12px; padding:8px; font-size:13px; }
+    .infobox .field b { color:var(--accent); }
+
+    .section { margin:10px 0 16px; border:1px solid #222832; border-radius:10px; }
+    .section > .head { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#10151b; border-bottom:1px dashed #2b323c; }
+    .section h4 { margin:0; color:var(--accent); }
+    .section .controls { display:flex; gap:6px; }
+    .section .content { max-height:0; overflow:hidden; transition:max-height 0.25s ease; padding:0 10px; }
+    .section.expanded .content { padding:10px; }
+
+    .img-specs { display:grid; gap:6px; margin:8px 0; }
+    .img-specs .img-row { display:grid; grid-template-columns: 140px 1fr; gap:8px; align-items:center; background:#11161c; border:1px solid #2b323c; border-radius:10px; padding:8px; }
+    .img-specs img { max-width:100%; height:auto; border-radius:8px; border:1px solid #333; }
+    .meta-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:8px; }
+    .meta-item { background:#12171d; border:1px solid #2b323c; border-radius:10px; padding:8px; font-size:13px; }
+    .meta-item b { color:var(--accent); }
+
+    .note-list { display:grid; gap:8px; max-height:50vh; overflow:auto; padding-right:6px; }
+    .note { background:#12171d; border:1px solid #2b323c; border-radius:12px; padding:10px; }
+    .note .meta { font-size:11px; opacity:0.8; margin-bottom:6px; }
+    .rtinput { width:100%; min-height:80px; background:#0f1318; color:#e7edf4; border:1px solid #3a4452; border-radius:10px; padding:8px; }
+    .attribution { font-size:11px; opacity:0.8; border-top:1px dashed #2c3440; padding-top:8px; margin-top:8px; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; }
+    @media (max-width: 980px) { main.layout { grid-template-columns: 1fr; } }
+
+    /* TNG-style LCARS terminal overlay */
+    .terminal {
+      position: fixed; inset: 0; display: none;
+      background: rgba(10, 12, 16, 0.92); backdrop-filter: blur(2px);
+      z-index: 9999; color: var(--text);
+    }
+    .terminal.active { display: grid; grid-template-columns: 260px 1fr; }
+    .terminal .side {
+      background: #0f1318; border-right: 6px solid var(--lcars-gold); padding: 12px;
+    }
+    .terminal .side h3 {
+      margin: 0 0 8px; color: var(--lcars-gold); font-weight: 800; letter-spacing: 0.5px;
+    }
+    .terminal .strip { display: grid; gap: 8px; margin-bottom: 12px; }
+    .terminal .chip {
+      padding: 10px; border-radius: 20px; font-weight: 700; cursor: pointer;
+      background: #1a2029; border: 2px solid #2c3440; color: var(--text);
+    }
+    .terminal .chip.blue { background: var(--lcars-blue); color: #001018; }
+    .terminal .chip.pink { background: var(--lcars-pink); color: #1a0b10; }
+    .terminal .chip.purple { background: var(--lcars-purple); color: #0f0a12; }
+    .terminal .chip.teal { background: var(--lcars-teal); color: #001a12; }
+    .terminal .chip.gold { background: var(--lcars-gold); color: #231b00; }
+    .terminal .content {
+      padding: 16px; display: grid; grid-template-rows: auto 1fr auto; gap: 12px;
+    }
+    .terminal .header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 2px solid #2c3440; padding-bottom: 8px;
+    }
+    .terminal .header .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .terminal .tab {
+      padding: 8px 12px; border-radius: 14px; font-weight: 700; cursor: pointer;
+      background: #1a2029; border: 2px solid #2c3440;
+    }
+    .terminal .tab.active { background: var(--lcars-purple); border-color: #c39bd3; color: #0f0a12; }
+    .terminal .scroll {
+      overflow: auto; border: 2px solid #2c3440; border-radius: 12px; padding: 12px;
+      background: #0f1318;
+    }
+    .terminal .footer {
+      display: flex; gap: 8px; justify-content: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="title">LCARS Starship Database (300 ships)</div>
+      <div style="font-size:12px">Grouped by timeline and class • Voice search • Notes • TNG-style LCARS terminal</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn mini" id="toggleThemeBtn" aria-label="Toggle high contrast">High contrast</button>
+      <button class="btn mini" id="openTerminalBtn" aria-label="Open LCARS terminal">LCARS terminal</button>
+    </div>
+  </header>
+
+  <main class="layout" role="main">
+    <!-- Search panel -->
+    <section class="panel" aria-label="Search panel">
+      <h2>Search</h2>
+      <div class="search-row">
+        <input class="search-input" id="searchInput" type="search" placeholder="Search ships (press / to focus, Enter to submit)" aria-label="Search input" />
+        <button class="btn" id="searchBtn" aria-label="Submit search">Search</button>
+        <button class="btn secondary" id="voiceBtn" aria-label="Voice search">Voice</button>
+        <button class="btn mini" id="resetFiltersBtn" aria-label="Reset filters">Reset</button>
+      </div>
+      <div class="facet-group" aria-label="Filters">
+        <div class="facet">
+          <label for="timelineSelect">Timeline</label>
+          <select id="timelineSelect">
+            <option value="">All timelines</option>
+            <option value="22nd century (ENT)">22nd century (ENT)</option>
+            <option value="23rd century (TOS/TMP)">23rd century (TOS/TMP)</option>
+            <option value="24th century (TNG/DS9/VOY)">24th century (TNG/DS9/VOY)</option>
+            <option value="25th century (PIC)">25th century (PIC)</option>
+          </select>
+        </div>
+        <div class="facet">
+          <label for="classSelect">Class</label>
+          <select id="classSelect"></select>
+        </div>
+        <div class="facet">
+          <label for="fuzzyCheck">Typo tolerance</label>
+          <input type="checkbox" id="fuzzyCheck" />
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="sr-only" id="searchAnnounce" aria-live="polite"></div>
+        <div class="result-list" id="results" aria-label="Search results"></div>
+      </div>
+    </section>
+
+    <!-- Article panel -->
+    <section class="panel" aria-label="Article panel">
+      <div id="article" class="article" aria-live="polite">
+        <header>
+          <div>
+            <h2 id="articleTitle">Starship title</h2>
+            <div id="articleBadges"></div>
+          </div>
+          <div>
+            <button class="btn mini" id="backBtn" aria-label="Back to results">Back</button>
+          </div>
+        </header>
+
+        <!-- Infobox/meta -->
+        <div class="infobox" id="infobox"></div>
+
+        <!-- Image specs block -->
+        <div class="section expanded">
+          <div class="head">
+            <h4>Image specs</h4>
+            <div class="controls">
+              <button class="btn mini" id="toggleImagesBtn">Collapse</button>
+            </div>
+          </div>
+          <div class="content" id="imgSpecs"></div>
+        </div>
+
+        <!-- Sections (virtualized) -->
+        <div id="articleSections"></div>
+
+        <!-- Attribution -->
+        <div class="attribution" id="articleAttribution">
+          Non-commercial usage with attribution. References omitted. Trademarks acknowledged.
+        </div>
+      </div>
+    </section>
+
+    <!-- Notes panel -->
+    <section class="panel" aria-label="Notes panel">
+      <h2>Notes</h2>
+      <div class="facet" style="margin-bottom:8px;">
+        <label for="noteScopeSelect">Scope</label>
+        <select id="noteScopeSelect">
+          <option value="article">Current ship</option>
+          <option value="global">Unscoped</option>
+        </select>
+      </div>
+      <div style="margin-bottom:8px;">
+        <div class="rtinput" id="noteEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note editor">
+          Type notes here. Use Ctrl+B / Ctrl+I to format.
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="btn mini" id="saveNoteBtn" aria-label="Save note">Save note</button>
+        <button class="btn mini" id="exportDocBtn" aria-label="Export notes to Word">Export as .doc</button>
+        <button class="btn mini" id="clearNotesBtn" aria-label="Clear all notes">Clear all</button>
+      </div>
+      <div class="note-list" id="noteList" aria-label="Saved notes"></div>
+    </section>
+  </main>
+
+  <!-- TNG-style LCARS terminal overlay -->
+  <div class="terminal" id="terminal">
+    <div class="side">
+      <h3>LCARS TERMINAL</h3>
+      <div class="strip">
+        <div class="chip blue" data-target="directory">Starship directory</div>
+        <div class="chip pink" data-target="classes">Class index</div>
+        <div class="chip purple" data-target="timelines">Timeline map</div>
+        <div class="chip teal" data-target="search">Search control</div>
+        <div class="chip gold" data-target="notes">Notes control</div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn mini" id="closeTerminalBtn">Exit terminal</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="header">
+        <div class="tabs" id="terminalTabs"></div>
+        <div>
+          <button class="btn mini" id="terminalVoiceBtn">Voice</button>
+        </div>
+      </div>
+      <div class="scroll" id="terminalScroll">
+        <!-- Filled dynamically -->
+      </div>
+      <div class="footer">
+        <button class="btn mini" id="terminalFocusSearch">Focus main search</button>
+        <button class="btn mini" id="terminalRandomShip">Random ship</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Embedded dataset: 300 ships by timeline and class -->
+  <script>
+    function makePlaceholderImage(label, w=220, h=120) {
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>
+        <rect width='${w}' height='${h}' fill='#222'/><text x='10' y='${Math.floor(h/2)}' fill='#fff' font-size='14'>${label}</text></svg>`;
+      return "data:image/svg+xml," + encodeURIComponent(svg);
+    }
+
+    const TIMELINES = [
+      "22nd century (ENT)",
+      "23rd century (TOS/TMP)",
+      "24th century (TNG/DS9/VOY)",
+      "25th century (PIC)"
+    ];
+
+    const CLASSES = [
+      // Federation
+      "Constitution-class","Miranda-class","Nebula-class","Galaxy-class","Intrepid-class",
+      "Sovereign-class","Akira-class","Defiant-class","Prometheus-class","Steamrunner-class",
+      "Excelsior-class","Ambassador-class","Luna-class","Niagara-class","Springfield-class",
+      // Klingon
+      "D7-class","K't'inga-class","Bird-of-Prey","Vor'cha-class","Negh'Var-class","B'rel-class",
+      // Romulan
+      "D'Deridex-class","Valdore-type","Romulan Warbird","Scout-type",
+      // Other powers
+      "Cardassian Galor-class","Jem'Hadar Attack Ship","Borg Cube","Borg Sphere","Ferengi Marauder",
+      "Edo-class","Hirogen Hunter","Kazon Raider","Xindi Cruiser","Andorian Kumari-class"
+    ];
+
+    const AFFILIATIONS = {
+      // Federation
+      "Constitution-class": "United Federation of Planets • Starfleet",
+      "Miranda-class": "United Federation of Planets • Starfleet",
+      "Nebula-class": "United Federation of Planets • Starfleet",
+      "Galaxy-class": "United Federation of Planets • Starfleet",
+      "Intrepid-class": "United Federation of Planets • Starfleet",
+      "Sovereign-class": "United Federation of Planets • Starfleet",
+      "Akira-class": "United Federation of Planets • Starfleet",
+      "Defiant-class": "United Federation of Planets • Starfleet",
+      "Prometheus-class": "United Federation of Planets • Starfleet",
+      "Steamrunner-class": "United Federation of Planets • Starfleet",
+      "Excelsior-class": "United Federation of Planets • Starfleet",
+      "Ambassador-class": "United Federation of Planets • Starfleet",
+      "Luna-class": "United Federation of Planets • Starfleet",
+      "Niagara-class": "United Federation of Planets • Starfleet",
+      "Springfield-class": "United Federation of Planets • Starfleet",
+      // Klingon
+      "D7-class": "Klingon Empire",
+      "K't'inga-class": "Klingon Empire",
+      "Bird-of-Prey": "Klingon Empire",
+      "Vor'cha-class": "Klingon Empire",
+      "Negh'Var-class": "Klingon Empire",
+      "B'rel-class": "Klingon Empire",
+      // Romulan
+      "D'Deridex-class": "Romulan Star Empire",
+      "Valdore-type": "Romulan Star Empire",
+      "Romulan Warbird": "Romulan Star Empire",
+      "Scout-type": "Romulan Star Empire",
+      // Other powers
+      "Cardassian Galor-class": "Cardassian Union",
+      "Jem'Hadar Attack Ship": "Dominion",
+      "Borg Cube": "Borg Collective",
+      "Borg Sphere": "Borg Collective",
+      "Ferengi Marauder": "Ferengi Alliance",
+      "Edo-class": "Edo",
+      "Hirogen Hunter": "Hirogen",
+      "Kazon Raider": "Kazon",
+      "Xindi Cruiser": "Xindi",
+      "Andorian Kumari-class": "Andorian Imperial Guard"
+    };
+
+    const DEFAULT_SECTIONS = [
+      { heading: "Overview", html: "<p>Overview of the class and notable design philosophy. Replace with detailed canonical information.</p>" },
+      { heading: "Design and construction", html: "<p>Hull geometry, systems layout, and materials. Replace with specs and timelines.</p>" },
+      { heading: "Service history", html: "<p>Key missions, engagements, and operational role across its timeline.</p>" }
+    ];
+
+    function makeShip(i) {
+      const timeline = TIMELINES[i % TIMELINES.length];
+      const cls = CLASSES[i % CLASSES.length];
+      const id = `ship-${i.toString().padStart(3,"0")}-${cls.replace(/[^a-z0-9]+/gi,"-").toLowerCase()}`;
+      const title = `${cls} — Unit ${i.toString().padStart(3,"0")}`;
+      const hull = `NX/${i+1000}`;
+      const affiliation = AFFILIATIONS[cls] || "Independent";
+      const roleOptions = ["Explorer","Cruiser","Escort","Science vessel","Battlecruiser","Scout","Carrier","Heavy destroyer"];
+      const armamentOptions = ["Phasers","Photon torpedoes","Quantum torpedoes","Disruptors","Plasma torpedoes","Polaron beams","Transphasic torpedoes"];
+      const defenseOptions = ["Deflector shields","Polarized hull plating","Ablative armor","Regenerative shields"];
+      const propulsionOptions = ["Warp drive","Transwarp trials","Quantum slipstream experiments","Impulse + warp"];
+
+      return {
+        id,
+        title,
+        hull,
+        class: cls,
+        timeline,
+        affiliation,
+        registryEra: timeline,
+        designer: "Class design bureau",
+        categories: [timeline, cls],
+        aliases: [title.replace(" — ", " "), cls],
+        summary: `Dataset entry for ${cls} in the ${timeline}. Organized by timeline and class.`,
+        infobox: {
+          class: cls,
+          role: roleOptions[i % roleOptions.length],
+          affiliation,
+          armament: armamentOptions[i % armamentOptions.length],
+          defense: defenseOptions[i % defenseOptions.length],
+          propulsion: propulsionOptions[i % propulsionOptions.length],
+          length: `${240 + (i % 160)} m`,
+          crewComplement: `${120 + (i % 400)}`
+        },
+        imageSpecs: [
+          {
+            label: "Primary profile",
+            src: makePlaceholderImage(cls, 220, 120),
+            width: 220, height: 120, format: "svg", alt: `${cls} profile`,
+            copyright: "Placeholder image",
+            source: "Local placeholder"
+          },
+          {
+            label: "Top view",
+            src: makePlaceholderImage(`${cls} top`, 180, 110),
+            width: 180, height: 110, format: "svg", alt: `${cls} top view`,
+            copyright: "Placeholder image",
+            source: "Local placeholder"
+          }
+        ],
+        sections: DEFAULT_SECTIONS.map(s => ({ ...s }))
+      };
+    }
+
+    const DATA = Array.from({ length: 300 }, (_, i) => makeShip(i));
+
+    // Populate Class select dynamically from dataset
+    function uniqueClasses() {
+      const set = new Set(DATA.map(d => d.class));
+      return Array.from(set).sort();
+    }
+  </script>
+
+  <!-- App logic -->
+  <script>
+    const state = {
+      query: "",
+      timelineFilter: "",
+      classFilter: "",
+      fuzzy: false,
+      selectedId: null,
+      notes: loadNotes()
+    };
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "/") { e.preventDefault(); document.getElementById("searchInput").focus(); }
+      if (e.key.toLowerCase() === "l" && e.ctrlKey) { e.preventDefault(); openTerminal(); } // Ctrl+L opens LCARS terminal
+    });
+
+    document.getElementById("toggleThemeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      const high = root.style.getPropertyValue("--bg") === "#000000";
+      if (!high) {
+        root.style.setProperty("--bg", "#000000");
+        root.style.setProperty("--panel", "#0a0a0a");
+        root.style.setProperty("--text", "#ffffff");
+      } else {
+        root.style.setProperty("--bg", "#0b0d12");
+        root.style.setProperty("--panel", "#161b23");
+        root.style.setProperty("--text", "#e7edf4");
+      }
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const timelineSelect = document.getElementById("timelineSelect");
+    const classSelect = document.getElementById("classSelect");
+    const fuzzyCheck = document.getElementById("fuzzyCheck");
+    const resultsEl = document.getElementById("results");
+    const searchAnnounce = document.getElementById("searchAnnounce");
+    const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+
+    // Populate class select
+    (function fillClassSelect() {
+      const classes = uniqueClasses();
+      classSelect.innerHTML = `<option value="">All classes</option>` + classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    })();
+
+    searchInput.addEventListener("input", e => state.query = e.target.value);
+    timelineSelect.addEventListener("change", e => state.timelineFilter = e.target.value);
+    classSelect.addEventListener("change", e => state.classFilter = e.target.value);
+    fuzzyCheck.addEventListener("change", e => state.fuzzy = e.target.checked);
+    document.getElementById("searchBtn").addEventListener("click", runSearch);
+    searchInput.addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
+    resetFiltersBtn.addEventListener("click", () => {
+      state.query = ""; state.timelineFilter = ""; state.classFilter = ""; state.fuzzy = false;
+      searchInput.value = ""; timelineSelect.value = ""; classSelect.value = ""; fuzzyCheck.checked = false;
+      runSearch();
+    });
+
+    function normalize(s) { return (s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, ""); }
+    function stripHtml(html) { const tmp = document.createElement("div"); tmp.innerHTML = html; return tmp.textContent || tmp.innerText || ""; }
+    function fuzzyIncludes(text, query) {
+      const t = normalize(text), q = normalize(query);
+      if (t.includes(q)) return true;
+      if (q.length <= 2) return false;
+      for (let i = 0; i < q.length; i++) { const q2 = q.slice(0, i) + q.slice(i + 1); if (t.includes(q2)) return true; }
+      return false;
+    }
+
+    function runSearch() {
+      const q = state.query.trim();
+      const filterTimeline = state.timelineFilter;
+      const filterClass = state.classFilter;
+      const useFuzzy = state.fuzzy && q.length > 0;
+
+      const results = DATA
+        .filter(a => (!filterTimeline || a.timeline === filterTimeline))
+        .filter(a => (!filterClass || a.class === filterClass))
+        .map(a => {
+          const text = [
+            a.title, a.hull, a.class, a.timeline, a.affiliation,
+            ...(a.aliases || []), a.summary,
+            ...((a.sections || []).map(s => s.heading + " " + stripHtml(s.html))),
+            ...Object.entries(a.infobox || {}).map(([k, v]) => k + " " + v)
+          ].join(" ");
+          const matched = q ? (useFuzzy ? fuzzyIncludes(text, q) : normalize(text).includes(normalize(q))) : true;
+          const score =
+            (normalize(a.title) === normalize(q) ? 10 : 0) +
+            (q && normalize(a.title).includes(normalize(q)) ? 5 : 0) +
+            (q && text.toLowerCase().includes(q.toLowerCase()) ? 1 : 0);
+          return matched ? { a, score } : null;
+        })
+        .filter(Boolean)
+        .sort((x, y) => y.score - x.score)
+        .map(r => r.a);
+
+      renderResults(results);
+      searchAnnounce.textContent = `${results.length} result(s)`;
+    }
+
+    function renderResults(items) {
+      resultsEl.innerHTML = "";
+      if (!items.length) {
+        resultsEl.innerHTML = `<div class="result">No results. Try different terms or enable typo tolerance.</div>`;
+        hideArticle();
+        return;
+      }
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "result"; div.tabIndex = 0;
+        div.innerHTML = `
+          <h3>${escapeHtml(item.title)}</h3>
+          <div>
+            <span class="badge">${escapeHtml(item.timeline)}</span>
+            <span class="badge">${escapeHtml(item.class)}</span>
+            ${(item.categories || []).slice(0,2).map(c => `<span class="badge">${escapeHtml(c)}</span>`).join(" ")}
+          </div>
+          <p>${escapeHtml(item.summary || "")}</p>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <button class="btn mini" aria-label="Open article">Open</button>
+          </div>
+        `;
+        div.querySelector("button").addEventListener("click", () => openArticle(item.id));
+        resultsEl.appendChild(div);
+      });
+      hideArticle();
+    }
+
+    // Voice search
+    const voiceBtn = document.getElementById("voiceBtn");
+    let recognizing = false;
+    let recognition = null;
+    function initSpeech() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return null;
+      const rec = new SR();
+      rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 1;
+      rec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript || "";
+        searchInput.value = transcript; state.query = transcript; runSearch(); speak(`Searching for ${transcript}`);
+      };
+      rec.onerror = () => { recognizing = false; voiceBtn.textContent = "Voice"; };
+      rec.onend = () => { recognizing = false; voiceBtn.textContent = "Voice"; };
+      return rec;
+    }
+    recognition = initSpeech();
+    voiceBtn.addEventListener("click", () => {
+      if (!recognition) { alert("Voice recognition is not supported in this browser."); return; }
+      if (!recognizing) { recognizing = true; voiceBtn.textContent = "Listening…"; recognition.start(); }
+      else { recognizing = false; voiceBtn.textContent = "Voice"; recognition.stop(); }
+    });
+    function speak(text) { if (!("speechSynthesis" in window)) return; const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 1.0; speechSynthesis.speak(u); }
+
+    // Article view
+    const articleEl = document.getElementById("article");
+    const articleTitle = document.getElementById("articleTitle");
+    const articleBadges = document.getElementById("articleBadges");
+    const infoboxEl = document.getElementById("infobox");
+    const articleSectionsEl = document.getElementById("articleSections");
+    const imgSpecsEl = document.getElementById("imgSpecs");
+    document.getElementById("backBtn").addEventListener("click", hideArticle);
+
+    function openArticle(id) {
+      const item = DATA.find(x => x.id === id);
+      if (!item) return;
+      state.selectedId = id;
+      articleTitle.textContent = item.title;
+      articleBadges.innerHTML = `
+        <span class="badge">${escapeHtml(item.timeline)}</span>
+        <span class="badge">${escapeHtml(item.class)}</span>
+        <span class="badge">${escapeHtml(item.affiliation || "Affiliation")}</span>
+      `;
+      // Infobox/meta
+      infoboxEl.innerHTML = "";
+      const infoMap = item.infobox || {};
+      Object.entries(infoMap).forEach(([k, v]) => {
+        const field = document.createElement("div");
+        field.className = "field";
+        field.innerHTML = `<b>${escapeHtml(k)}:</b> ${escapeHtml(String(v))}`;
+        infoboxEl.appendChild(field);
+      });
+
+      // Image specs
+      imgSpecsEl.innerHTML = "";
+      (item.imageSpecs || []).forEach(spec => {
+        const row = document.createElement("div");
+        row.className = "img-row";
+        row.innerHTML = `
+          <div><img src="${spec.src}" alt="${escapeHtml(spec.alt || '')}" width="${spec.width}" height="${spec.height}" loading="lazy"/></div>
+          <div class="meta-grid">
+            <div class="meta-item"><b>Label:</b> ${escapeHtml(spec.label || "")}</div>
+            <div class="meta-item"><b>Format:</b> ${escapeHtml(spec.format || "")}</div>
+            <div class="meta-item"><b>Dimensions:</b> ${spec.width} × ${spec.height}</div>
+            <div class="meta-item"><b>Source:</b> ${escapeHtml(spec.source || "")}</div>
+            <div class="meta-item"><b>Copyright:</b> ${escapeHtml(spec.copyright || "")}</div>
+          </div>
+        `;
+        imgSpecsEl.appendChild(row);
+      });
+
+      // Sections (expand on demand)
+      articleSectionsEl.innerHTML = "";
+      (item.sections || []).forEach((s, idx) => {
+        const sec = document.createElement("div");
+        sec.className = "section";
+        sec.innerHTML = `
+          <div class="head">
+            <h4>${escapeHtml(s.heading)}</h4>
+            <div class="controls">
+              <button class="btn mini" data-section="${idx}">Add note</button>
+              <button class="btn mini toggler" data-idx="${idx}">Expand</button>
+            </div>
+          </div>
+          <div class="content" id="section-${idx}"></div>
+        `;
+        sec.querySelector(".toggler").addEventListener("click", (ev) => {
+          const contentEl = document.getElementById(`section-${idx}`);
+          const parent = contentEl.parentElement;
+          if (parent.classList.contains("expanded")) {
+            parent.classList.remove("expanded");
+            contentEl.style.maxHeight = "0px";
+            ev.target.textContent = "Expand";
+          } else {
+            parent.classList.add("expanded");
+            contentEl.innerHTML = s.html;
+            contentEl.style.maxHeight = contentEl.scrollHeight + "px";
+            ev.target.textContent = "Collapse";
+          }
+        });
+        sec.querySelector("button[data-section]").addEventListener("click", () => addNoteForSection(id, idx, s.heading));
+        articleSectionsEl.appendChild(sec);
+      });
+
+      articleEl.classList.add("active");
+      speak(`Opened ${item.title}`);
+      renderNotes();
+    }
+
+    function hideArticle() { articleEl.classList.remove("active"); }
+
+    function escapeHtml(s) {
+      return (s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;" }[c]));
+    }
+
+    // Notes subsystem
+    const noteEditor = document.getElementById("noteEditor");
+    const noteScopeSelect = document.getElementById("noteScopeSelect");
+    const noteList = document.getElementById("noteList");
+    const saveNoteBtn = document.getElementById("saveNoteBtn");
+    const exportDocBtn = document.getElementById("exportDocBtn");
+    const clearNotesBtn = document.getElementById("clearNotesBtn");
+
+    saveNoteBtn.addEventListener("click", () => {
+      const content = noteEditor.innerHTML.trim();
+      if (!content) return;
+      const note = {
+        id: "n-" + Date.now(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        scope: noteScopeSelect.value,
+        articleId: noteScopeSelect.value === "article" ? state.selectedId : null,
+        title: getCurrentArticle()?.title || "Unscoped",
+        content
+      };
+      state.notes.push(note);
+      persistNotes(state.notes);
+      noteEditor.innerHTML = "";
+      renderNotes();
+    });
+
+    exportDocBtn.addEventListener("click", () => {
+      const html = generateNotesHtml();
+      const blob = new Blob([html], { type: "application/msword" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "LCARS_Starship_Notes.doc";
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 0);
+    });
+
+    clearNotesBtn.addEventListener("click", () => {
+      if (!confirm("Delete all notes? This cannot be undone.")) return;
+      state.notes = []; persistNotes(state.notes); renderNotes();
+    });
+
+    function getCurrentArticle() { return DATA.find(x => x.id === state.selectedId) || null; }
+
+    function addNoteForSection(articleId, sectionIndex, heading) {
+      const article = DATA.find(x => x.id === articleId);
+      const sec = article?.sections?.[sectionIndex];
+      if (!sec) return;
+      noteScopeSelect.value = "article";
+      state.selectedId = articleId;
+      noteEditor.innerHTML = `<b>[${escapeHtml(article.title)} — ${escapeHtml(heading)}]</b> `;
+      noteEditor.focus();
+    }
+
+    function renderNotes() {
+      const currentArticle = getCurrentArticle();
+      const filtered = state.notes.filter(n => {
+        if (currentArticle && n.scope === "article") return n.articleId === currentArticle.id;
+        if (!currentArticle && n.scope === "article") return false;
+        return true;
+      });
+      noteList.innerHTML = "";
+      if (!filtered.length) {
+        noteList.innerHTML = `<div class="note">No notes yet. Save notes and export them as a .doc file.</div>`;
+        return;
+      }
+      filtered.forEach(n => {
+        const div = document.createElement("div");
+        div.className = "note";
+        div.innerHTML = `
+          <div class="meta">${escapeHtml(n.title)} • ${new Date(n.updatedAt).toLocaleString()}</div>
+          <div class="content">${n.content}</div>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <button class="btn mini">Edit</button>
+            <button class="btn mini">Delete</button>
+          </div>
+        `;
+        const [editBtn, delBtn] = div.querySelectorAll("button");
+        editBtn.addEventListener("click", () => {
+          noteEditor.innerHTML = n.content;
+          n.updatedAt = new Date().toISOString();
+          persistNotes(state.notes);
+        });
+        delBtn.addEventListener("click", () => {
+          state.notes = state.notes.filter(x => x.id !== n.id);
+          persistNotes(state.notes); renderNotes();
+        });
+        noteList.appendChild(div);
+      });
+    }
+
+    function generateNotesHtml() {
+      const all = state.notes.slice();
+      const header = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office'
+              xmlns:w='urn:schemas-microsoft-com:office:word'
+              xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset="utf-8"><title>LCARS Starship Notes</title></head>
+        <body>
+          <h1>LCARS Starship Notes Export</h1>
+          <p><i>Non-commercial usage with attribution. References omitted. Trademarks acknowledged.</i></p>
+          <hr/>
+      `;
+      const items = all.map(n => `
+        <h3>${escapeHtml(n.title)} — ${new Date(n.updatedAt).toLocaleString()}</h3>
+        <div>${n.content}</div>
+        <hr/>
+      `).join("\n");
+      const footer = `</body></html>`;
+      return header + items + footer;
+    }
+
+    function loadNotes() { try { const raw = localStorage.getItem("lcars_starship_notes"); return raw ? JSON.parse(raw) : []; } catch { return []; } }
+    function persistNotes(notes) { localStorage.setItem("lcars_starship_notes", JSON.stringify(notes)); }
+
+    // Initial render
+    runSearch();
+    renderNotes();
+
+    // ===== TNG-style LCARS terminal logic =====
+    const terminal = document.getElementById("terminal");
+    const openTerminalBtn = document.getElementById("openTerminalBtn");
+    const closeTerminalBtn = document.getElementById("closeTerminalBtn");
+    const terminalTabs = document.getElementById("terminalTabs");
+    const terminalScroll = document.getElementById("terminalScroll");
+    const terminalFocusSearch = document.getElementById("terminalFocusSearch");
+    const terminalRandomShip = document.getElementById("terminalRandomShip");
+    const terminalVoiceBtn = document.getElementById("terminalVoiceBtn");
+
+    openTerminalBtn.addEventListener("click", openTerminal);
+    closeTerminalBtn.addEventListener("click", closeTerminal);
+    terminalFocusSearch.addEventListener("click", () => { closeTerminal(); document.getElementById("searchInput").focus(); });
+    terminalRandomShip.addEventListener("click", () => {
+      const rand = DATA[Math.floor(Math.random() * DATA.length)];
+      closeTerminal(); openArticle(rand.id);
+    });
+
+    function openTerminal() {
+      terminal.classList.add("active");
+      buildTerminalTabs();
+      showTerminalSection("directory");
+    }
+    function closeTerminal() {
+      terminal.classList.remove("active");
+    }
+
+    function buildTerminalTabs() {
+      const sections = [
+        { id: "directory", label: "DIRECTORY" },
+        { id: "classes", label: "CLASSES" },
+        { id: "timelines", label: "TIMELINES" },
+        { id: "search", label: "SEARCH" },
+        { id: "notes", label: "NOTES" }
+      ];
+      terminalTabs.innerHTML = sections.map(s => `<div class="tab" data-id="${s.id}">${s.label}</div>`).join("");
+      terminalTabs.querySelectorAll(".tab").forEach(tab => {
+        tab.addEventListener("click", () => showTerminalSection(tab.getAttribute("data-id")));
+      });
+    }
+
+    // Left chips switch sections too
+    document.querySelectorAll(".terminal .chip").forEach(chip => {
+      chip.addEventListener("click", () => showTerminalSection(chip.getAttribute("data-target")));
+    });
+
+    function showTerminalSection(id) {
+      terminalTabs.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.getAttribute("data-id") === id));
+      if (id === "directory") {
+        const rows = DATA.slice(0, 300).map(d => `
+          <div style="display:grid; grid-template-columns: 1fr auto; gap:8px; padding:8px; border-bottom:1px solid #233;">
+            <div>
+              <div style="font-weight:800; color:${colorForTimeline(d.timeline)};">${escapeHtml(d.title)}</div>
+              <div style="font-size:12px; opacity:0.85;">${escapeHtml(d.timeline)} • ${escapeHtml(d.class)} • ${escapeHtml(d.affiliation)}</div>
+            </div>
+            <div><button class="btn mini" data-open="${d.id}">Open</button></div>
+          </div>
+        `).join("");
+        terminalScroll.innerHTML = rows || "<div>No ships found.</div>";
+        terminalScroll.querySelectorAll("button[data-open]").forEach(b => {
+          b.addEventListener("click", () => { closeTerminal(); openArticle(b.getAttribute("data-open")); });
+        });
+      } else if (id === "classes") {
+        const groups = groupBy(DATA, x => x.class);
+        const html = Object.keys(groups).sort().map(cls => `
+          <div style="margin-bottom:10px;">
+            <div style="font-weight:800; color:${randomClassColor(cls)};">${escapeHtml(cls)}</div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:8px; margin-top:6px;">
+              ${groups[cls].slice(0, 20).map(d => `
+                <div style="background:#10151b; border:1px solid #233; border-radius:10px; padding:8px;">
+                  <div style="font-size:13px; font-weight:700;">${escapeHtml(d.title)}</div>
+                  <div style="font-size:12px; opacity:0.8;">${escapeHtml(d.timeline)}</div>
+                  <button class="btn mini" data-open="${d.id}" style="margin-top:6px;">Open</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `).join("");
+        terminalScroll.innerHTML = html;
+        terminalScroll.querySelectorAll("button[data-open]").forEach(b => {
+          b.addEventListener("click", () => { closeTerminal(); openArticle(b.getAttribute("data-open")); });
+        });
+      } else if (id === "timelines") {
+        const groups = groupBy(DATA, x => x.timeline);
+        const html = Object.keys(groups).sort().map(tl => `
+          <div style="margin-bottom:10px;">
+            <div style="font-weight:800; color:${colorForTimeline(tl)};">${escapeHtml(tl)}</div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:8px; margin-top:6px;">
+              ${groups[tl].slice(0, 24).map(d => `
+                <div style="background:#10151b; border:1px solid #233; border-radius:10px; padding:8px;">
+                  <div style="font-size:13px; font-weight:700;">${escapeHtml(d.title)}</div>
+                  <div style="font-size:12px; opacity:0.8;">${escapeHtml(d.class)}</div>
+                  <button class="btn mini" data-open="${d.id}" style="margin-top:6px;">Open</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `).join("");
+        terminalScroll.innerHTML = html;
+        terminalScroll.querySelectorAll("button[data-open]").forEach(b => {
+          b.addEventListener("click", () => { closeTerminal(); openArticle(b.getAttribute("data-open")); });
+        });
+      } else if (id === "search") {
+        terminalScroll.innerHTML = `
+          <div style="display:grid; gap:8px;">
+            <div><b>Main search mirror</b></div>
+            <input type="search" id="terminalSearchInput" placeholder="Type query and press Enter" style="padding:8px; border-radius:8px; border:1px solid #334; background:#0f1318; color:#e7edf4;" />
+            <div style="display:flex; gap:8px;">
+              <select id="terminalTimeline">
+                <option value="">All timelines</option>
+                ${["22nd century (ENT)","23rd century (TOS/TMP)","24th century (TNG/DS9/VOY)","25th century (PIC)"].map(t => `<option value="${t}">${t}</option>`).join("")}
+              </select>
+              <select id="terminalClass">
+                <option value="">All classes</option>
+                ${uniqueClasses().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}
+              </select>
+              <label style="display:flex; align-items:center; gap:6px;">
+                <input type="checkbox" id="terminalFuzzy"/> Typo tolerance
+              </label>
+              <button class="btn mini" id="terminalRun">Run</button>
+            </div>
+            <div id="terminalResults"></div>
+          </div>
+        `;
+        const tInput = document.getElementById("terminalSearchInput");
+        const tTimeline = document.getElementById("terminalTimeline");
+        const tClass = document.getElementById("terminalClass");
+        const tFuzzy = document.getElementById("terminalFuzzy");
+        const tRun = document.getElementById("terminalRun");
+        const tRes = document.getElementById("terminalResults");
+
+        tInput.addEventListener("keydown", e => { if (e.key === "Enter") tRun.click(); });
+        tRun.addEventListener("click", () => {
+          const q = tInput.value.trim();
+          const tf = tTimeline.value;
+          const cf = tClass.value;
+          const fuzz = tFuzzy.checked;
+          const items = DATA
+            .filter(a => (!tf || a.timeline === tf))
+            .filter(a => (!cf || a.class === cf))
+            .map(a => {
+              const text = [
+                a.title, a.hull, a.class, a.timeline, a.affiliation,
+                ...(a.aliases || []), a.summary,
+                ...((a.sections || []).map(s => s.heading))
+              ].join(" ");
+              const matched = q ? (fuzz ? fuzzyIncludes(text, q) : normalize(text).includes(normalize(q))) : true;
+              const score =
+                (normalize(a.title) === normalize(q) ? 10 : 0) +
+                (q && normalize(a.title).includes(normalize(q)) ? 5 : 0) +
+                (q && text.toLowerCase().includes(q.toLowerCase()) ? 1 : 0);
+              return matched ? { a, score } : null;
+            })
+            .filter(Boolean)
+            .sort((x, y) => y.score - x.score)
+            .map(r => r.a)
+            .slice(0, 50);
+
+          tRes.innerHTML = items.length ? items.map(item => `
+            <div style="display:grid; grid-template-columns: 1fr auto; gap:8px; padding:8px; border-bottom:1px solid #233;">
+              <div>
+                <div style="font-weight:800;">${escapeHtml(item.title)}</div>
+                <div style="font-size:12px; opacity:0.85;">${escapeHtml(item.timeline)} • ${escapeHtml(item.class)}</div>
+              </div>
+              <div><button class="btn mini" data-open="${item.id}">Open</button></div>
+            </div>
+          `).join("") : "<div>No results.</div>";
+          tRes.querySelectorAll("button[data-open]").forEach(b => {
+            b.addEventListener("click", () => { closeTerminal(); openArticle(b.getAttribute("data-open")); });
+          });
+        });
+      } else if (id === "notes") {
+        terminalScroll.innerHTML = `
+          <div style="display:grid; gap:8px;">
+            <div><b>Notes quick-access</b></div>
+            <div style="font-size:12px; opacity:0.85;">Use this panel to manage notes without leaving the terminal.</div>
+            <div style="display:flex; gap:8px; flex-wrap: wrap;">
+              <button class="btn mini" id="tNotesRefresh">Refresh</button>
+              <button class="btn mini" id="tNotesExport">Export .doc</button>
+              <button class="btn mini" id="tNotesClear">Clear</button>
+            </div>
+            <div id="tNotesList"></div>
+          </div>
+        `;
+        const tList = document.getElementById("tNotesList");
+        function renderTNotes() {
+          const all = state.notes.slice().reverse();
+          tList.innerHTML = all.length ? all.map(n => `
+            <div style="background:#10151b; border:1px solid #233; border-radius:10px; padding:8px; margin-bottom:6px;">
+              <div style="font-weight:700;">${escapeHtml(n.title)}</div>
+              <div style="font-size:12px; opacity:0.8;">${new Date(n.updatedAt).toLocaleString()}</div>
+              <div>${n.content}</div>
+            </div>
+          `).join("") : "<div>No notes yet.</div>";
+        }
+        renderTNotes();
+        document.getElementById("tNotesRefresh").addEventListener("click", renderTNotes);
+        document.getElementById("tNotesExport").addEventListener("click", () => {
+          const html = generateNotesHtml();
+          const blob = new Blob([html], { type: "application/msword" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a"); a.href = url; a.download = "LCARS_Starship_Notes.doc";
+          document.body.appendChild(a); a.click();
+          setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 0);
+        });
+        document.getElementById("tNotesClear").addEventListener("click", () => {
+          if (!confirm("Delete all notes? This cannot be undone.")) return;
+          state.notes = []; persistNotes(state.notes);
+          renderTNotes();
+        });
+      }
+    }
+
+    function groupBy(arr, keyFn) {
+      return arr.reduce((acc, item) => {
+        const k = keyFn(item);
+        (acc[k] ||= []).push(item);
+        return acc;
+      }, {});
+    }
+
+    function colorForTimeline(tl) {
+      if (tl.includes("22nd")) return "var(--lcars-blue)";
+      if (tl.includes("23rd")) return "var(--lcars-pink)";
+      if (tl.includes("24th")) return "var(--lcars-purple)";
+      if (tl.includes("25th")) return "var(--lcars-teal)";
+      return "var(--lcars-gold)";
+    }
+    function randomClassColor(cls) {
+      const colors = ["var(--lcars-blue)","var(--lcars-pink)","var(--lcars-purple)","var(--lcars-teal)","var(--lcars-gold)"];
+      return colors[cls.length % colors.length];
+    }
+
+    // Voice inside terminal mirrors main voice
+    terminalVoiceBtn.addEventListener("click", () => {
+      if (!recognition) { alert("Voice recognition is not supported in this browser."); return; }
+      if (!recognizing) { recognizing = true; terminalVoiceBtn.textContent = "Listening…"; recognition.start(); }
+      else { recognizing = false; terminalVoiceBtn.textContent = "Voice"; recognition.stop(); }
+    });
+  </script>
+</body>
+</html>
+```

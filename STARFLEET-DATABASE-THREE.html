@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LCARS Engineering Console</title>
+<style>
+  :root {
+    --lcars-bg: #000;
+    --lcars-orange: #ff9933;
+    --lcars-yellow: #e6b800;
+    --lcars-blue: #4da6ff;
+    --lcars-cream: #f2e8c9;
+    --lcars-grey: #111;
+    --lcars-border: 2px solid #000;
+    --alert-red: #ff1a1a;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--lcars-bg);
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--lcars-cream);
+  }
+
+  .lcars-terminal {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr auto;
+    height: 100vh;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  /* Header bars */
+  .lcars-bar {
+    display: flex;
+    gap: 8px;
+    height: 40px;
+  }
+  .lcars-block {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    text-transform: uppercase;
+    border: var(--lcars-border);
+  }
+  .orange { background: var(--lcars-orange); color: #000; }
+  .yellow { background: var(--lcars-yellow); color: #000; }
+  .blue   { background: var(--lcars-blue);   color: #000; }
+  .dark   { background: var(--lcars-grey);   color: var(--lcars-cream); }
+
+  /* Controls panel */
+  .lcars-panel {
+    background: #1a1a1a;
+    border: var(--lcars-border);
+    padding: 12px;
+    display: grid;
+    gap: 12px;
+  }
+  .lcars-panel h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    text-transform: uppercase;
+    color: var(--lcars-orange);
+    letter-spacing: 0.06em;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .button {
+    background: var(--lcars-yellow);
+    color: #000;
+    font-weight: 700;
+    padding: 8px 12px;
+    border: var(--lcars-border);
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .button:hover { background: var(--lcars-orange); }
+
+  /* Status grid */
+  .lcars-data {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .lcars-data div {
+    background: var(--lcars-cream);
+    color: #000;
+    padding: 8px;
+    border: var(--lcars-border);
+    font-weight: 700;
+  }
+
+  /* Diagram switcher */
+  .diagram-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .tab {
+    background: var(--lcars-blue);
+    color: #000;
+    font-weight: 700;
+    text-transform: uppercase;
+    border: var(--lcars-border);
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .tab.active { background: var(--lcars-yellow); }
+
+  /* Diagram viewport */
+  .diagram-viewport {
+    background: #0d0d0d;
+    border: var(--lcars-border);
+    padding: 8px;
+    display: grid;
+    place-items: center;
+    min-height: 340px;
+    position: relative;
+    overflow: hidden;
+  }
+  .diagram {
+    display: none;
+  }
+  .diagram.active {
+    display: block;
+  }
+
+  /* Warp core mini display (engineering focus) */
+  .warp-core {
+    position: relative;
+    height: 260px;
+    background: #0b0b0b;
+    border: var(--lcars-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .core-column {
+    width: 60px;
+    height: 100%;
+    background: var(--lcars-blue);
+    animation: pulse 2s infinite;
+    box-shadow: 0 0 24px var(--lcars-blue);
+    z-index: 2;
+  }
+  @keyframes pulse {
+    0% { opacity: 0.6; transform: scaleY(0.96); }
+    50% { opacity: 1;   transform: scaleY(1.06); }
+    100% { opacity: 0.6; transform: scaleY(0.96); }
+  }
+  .conduit {
+    position: absolute;
+    width: 12px;
+    height: 100%;
+    background: var(--lcars-orange);
+    animation: conduitFlow 3s linear infinite;
+  }
+  .conduit.left  { left: 18%; }
+  .conduit.right { right: 18%; }
+  @keyframes conduitFlow {
+    0% { opacity: 0.35; }
+    50% { opacity: 1; }
+    100% { opacity: 0.35; }
+  }
+
+  /* Footer */
+  .lcars-footer {
+    display: flex;
+    gap: 8px;
+    height: 36px;
+  }
+
+  /* Voyager-style Red Alert mode */
+  body.red-alert {
+    background: var(--lcars-bg);
+    color: #fff;
+  }
+  body.red-alert .lcars-block,
+  body.red-alert .lcars-panel,
+  body.red-alert .tab,
+  body.red-alert .lcars-data div,
+  body.red-alert .diagram-viewport {
+    background: var(--alert-red);
+    color: #fff;
+    border: 2px solid #fff;
+    animation: alertFlash 1s infinite;
+  }
+  body.red-alert .core-column {
+    background: var(--alert-red);
+    box-shadow: 0 0 36px var(--alert-red);
+    animation: pulseAlert 0.6s infinite;
+  }
+  @keyframes alertFlash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  @keyframes pulseAlert {
+    0% { opacity: 0.75; transform: scaleY(0.92); }
+    50% { opacity: 1;    transform: scaleY(1.10); }
+    100% { opacity: 0.75; transform: scaleY(0.92); }
+  }
+  .alert-banner {
+    display: none;
+    text-align: center;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #fff;
+    background: var(--alert-red);
+    padding: 6px 8px;
+    margin-top: 4px;
+    border: 2px solid #fff;
+    letter-spacing: 0.12em;
+    animation: alertFlash 1s infinite;
+  }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .lcars-data { grid-template-columns: repeat(2, 1fr); }
+    .diagram-tabs { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 680px) {
+    .lcars-data { grid-template-columns: 1fr; }
+    .diagram-tabs { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+  <div class="lcars-terminal">
+
+    <!-- Header bars -->
+    <div class="lcars-bar">
+      <div class="lcars-block orange">Engineering</div>
+      <div class="lcars-block yellow">Warp Core</div>
+      <div class="lcars-block blue">EPS Flow</div>
+    </div>
+    <div class="lcars-bar">
+      <div class="lcars-block yellow">Diagnostics</div>
+      <div class="lcars-block orange">Power Grid</div>
+      <div class="lcars-block blue">Structural Integrity</div>
+    </div>
+
+    <!-- Controls -->
+    <section class="lcars-panel">
+      <h2>Controls</h2>
+      <div class="controls">
+        <button class="button" onclick="reroutePower()">Reroute Power</button>
+        <button class="button" onclick="fluctuateCore()">Induce Fluctuation</button>
+        <button class="button" onclick="toggleRedAlert()">Toggle Red Alert</button>
+        <button class="button" onclick="startListening()">Activate Voice Commands</button>
+        <button class="button" onclick="stopListening()">Stop Voice</button>
+      </div>
+      <div class="lcars-data" id="status-data">
+        <div id="core-output">Warp Core Output: 98%</div>
+        <div>EPS Conduits: Nominal</div>
+        <div>Impulse Engines: Online</div>
+        <div>Structural Integrity: 92%</div>
+        <div>Shields: 85%</div>
+        <div id="alert-status">Alert Status: Normal</div>
+      </div>
+      <div id="alert-banner" class="alert-banner">RED ALERT</div>
+
+      <!-- Warp core mini display -->
+      <div class="warp-core">
+        <div class="conduit left"></div>
+        <div class="conduit right"></div>
+        <div class="core-column"></div>
+      </div>
+    </section>
+
+    <!-- Diagram tabs -->
+    <section class="lcars-panel">
+      <h2>Cross-section diagrams</h2>
+      <div class="diagram-tabs">
+        <div class="tab active" data-diagram="voyager" onclick="showDiagram('voyager')">USS Voyager</div>
+        <div class="tab" data-diagram="enterprise_d" onclick="showDiagram('enterprise_d')">USS Enterprise</div>
+        <div class="tab" data-diagram="starbase_one" onclick="showDiagram('starbase_one')">Starbase One</div>
+        <div class="tab" data-diagram="nx01" onclick="showDiagram('nx01')">USS Enterprise NX-01</div>
+        <div class="tab" data-diagram="phoenix" onclick="showDiagram('phoenix')">Phoenix</div>
+      </div>
+      <div class="diagram-viewport">
+        <!-- Voyager -->
+        <div id="diagram-voyager" class="diagram active">
+          <svg width="560" height="280" viewBox="0 0 560 280">
+            <!-- Hull -->
+            <rect x="60" y="70" width="440" height="140" fill="none" stroke="white" stroke-width="2"/>
+            <!-- Nacelles -->
+            <rect x="40" y="80" width="18" height="120" fill="#4da6ff">
+              <animate attributeName="fill" values="#4da6ff;#7fc4ff;#4da6ff" dur="2s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="522" y="80" width="18" height="120" fill="#4da6ff">
+              <animate attributeName="fill" values="#4da6ff;#7fc4ff;#4da6ff" dur="2s" repeatCount="indefinite"/>
+            </rect>
+            <!-- Warp core pulse -->
+            <circle id="voy-core" cx="280" cy="140" r="18" fill="#ff9933">
+              <animate attributeName="r" values="16;22;16" dur="1s" repeatCount="indefinite"/>
+            </circle>
+            <!-- Interactive zones -->
+            <rect x="60" y="70" width="440" height="140" fill="transparent" onclick="highlight('voy-core')" />
+          </svg>
+        </div>
+
+        <!-- Enterprise-D (stylized) -->
+        <div id="diagram-enterprise_d" class="diagram">
+          <svg width="560" height="280" viewBox="0 0 560 280">
+            <!-- Saucer -->
+            <rect x="80" y="60" width="240" height="160" fill="none" stroke="white" stroke-width="2"/>
+            <!-- Secondary hull -->
+            <rect x="320" y="110" width="120" height="80" fill="none" stroke="white" stroke-width="2"/>
+            <!-- Nacelles -->
+            <rect x="320" y="70" width="140" height="20" fill="#4da6ff">
+              <animate attributeName="opacity" values="0.6;1;0.6" dur="1.6s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="320" y="190" width="140" height="20" fill="#4da6ff">
+              <animate attributeName="opacity" values="0.6;1;0.6" dur="1.6s" repeatCount="indefinite"/>
+            </rect>
+            <!-- Core pulse -->
+            <rect id="entd-core" x="360" y="130" width="20" height="40" fill="#ff9933">
+              <animate attributeName="height" values="34;46;34" dur="0.9s" repeatCount="indefinite"/>
+            </rect>
+            <!-- Interaction -->
+            <rect x="80" y="60" width="360" height="160" fill="transparent" onclick="highlight('entd-core')" />
+          </svg>
+        </div>
+
+        <!-- Starbase One (hub + arms) -->
+        <div id="diagram-starbase_one" class="diagram">
+          <svg width="560" height="280" viewBox="0 0 560 280">
+            <!-- Hub -->
+            <rect x="230" y="110" width="100" height="60" fill="none" stroke="white" stroke-width="2"/>
+            <!-- Arms -->
+            <rect x="180" y="130" width="50" height="20" fill="#e6b800">
+              <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="330" y="130" width="50" height="20" fill="#e6b800">
+              <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="230" y="70" width="100" height="20" fill="#e6b800">
+              <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="230" y="190" width="100" height="20" fill="#e6b800">
+              <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/>
+            </rect>
+            <!-- Docking beacons -->
+            <circle id="sb-beacon" cx="280" cy="140" r="12" fill="#ff1a1a">
+              <animate attributeName="opacity" values="0.4;1;0.4" dur="0.8s" repeatCount="indefinite"/>
+            </circle>
+            <!-- Interaction -->
+            <rect x="180" y="70" width="200" height="140" fill="transparent" onclick="highlight('sb-beacon')" />
+          </svg>
+        </div>
+
+        <!-- Enterprise NX-01 -->
+        <div id="diagram-nx01" class="diagram">
+          <svg width="560" height="280" viewBox="0 0 560 280">
+            <!-- Saucer -->
+            <rect x="120" y="70" width="240" height="140" fill="none" stroke="white" stroke-width="2"/>
+            <!-- Short nacelles -->
+            <rect x="90" y="90" width="20" height="100" fill="#4da6ff">
+              <animate attributeName="fill" values="#4da6ff;#7fc4ff;#4da6ff" dur="1.6s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="380" y="90" width="20" height="100" fill="#4da6ff">
+              <animate attributeName="fill" values="#4da6ff;#7fc4ff;#4da6ff" dur="1.6s" repeatCount="indefinite"/>
+            </rect>
+            <!-- Reactor pulse -->
+            <circle id="nx-core" cx="240" cy="140" r="16" fill="#ff9933">
+              <animate attributeName="r" values="14;20;14" dur="1s" repeatCount="indefinite"/>
+            </circle>
+            <!-- Interaction -->
+            <rect x="120" y="70" width="240" height="140" fill="transparent" onclick="highlight('nx-core')" />
+          </svg>
+        </div>
+
+        <!-- Phoenix (first warp ship) -->
+        <div id="diagram-phoenix" class="diagram">
+          <svg width="560" height="280" viewBox="0 0 560 280">
+            <!-- Body -->
+            <rect x="240" y="60" width="80" height="160" fill="none" stroke="white" stroke-width="2"/>
+            <!-- Deployable nacelles -->
+            <rect x="220" y="80" width="20" height="120" fill="#4da6ff">
+              <animate attributeName="x" values="220;200;220" dur="2s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="320" y="80" width="20" height="120" fill="#4da6ff">
+              <animate attributeName="x" values="320;340;320" dur="2s" repeatCount="indefinite"/>
+            </rect>
+            <!-- Warp bubble indicator -->
+            <rect id="pho-bubble" x="230" y="90" width="100" height="120" fill="none" stroke="#e6b800" stroke-width="3">
+              <animate attributeName="stroke-width" values="2;5;2" dur="1.2s" repeatCount="indefinite"/>
+            </rect>
+            <!-- Interaction -->
+            <rect x="220" y="60" width="120" height="160" fill="transparent" onclick="highlight('pho-bubble')" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="lcars-footer">
+      <div class="lcars-block orange">Deck 15</div>
+      <div class="lcars-block yellow">Main Engineering</div>
+      <div class="lcars-block blue">Console Active</div>
+    </footer>
+  </div>
+
+  <!-- Red Alert Audio (replace with your local file if preferred) -->
+  <audio id="redAlertAudio" loop>
+    <!-- Provide your own Voyager-style klaxon file locally for consistent playback -->
+    <!-- <source src="voyager_red_alert.mp3" type="audio/mpeg"> -->
+  </audio>
+
+<script>
+  /* Diagram switching */
+  function showDiagram(key) {
+    document.querySelectorAll('.diagram').forEach(d => d.classList.remove('active'));
+    document.getElementById('diagram-' + key).classList.add('active');
+
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    const tab = document.querySelector('.tab[data-diagram="'+ key +'"]');
+    if (tab) tab.classList.add('active');
+  }
+
+  /* Highlight element within SVG by briefly changing style */
+  function highlight(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const originalOpacity = el.getAttribute('opacity') || '1';
+    el.setAttribute('opacity', '0.3');
+    setTimeout(() => el.setAttribute('opacity', originalOpacity), 600);
+  }
+
+  /* Engineering controls */
+  function reroutePower() {
+    const coreOut = document.getElementById('core-output');
+    coreOut.textContent = 'Warp Core Output: 75% (Power rerouted)';
+  }
+  function fluctuateCore() {
+    const core = document.querySelector('.core-column');
+    core.style.animation = 'pulse 0.5s infinite';
+    setTimeout(() => {
+      core.style.animation = 'pulse 2s infinite';
+      document.getElementById('core-output').textContent = 'Warp Core Output: 98% (Stable)';
+    }, 5000);
+  }
+
+  /* Red Alert */
+  function toggleRedAlert() {
+    const active = document.body.classList.toggle('red-alert');
+    const banner = document.getElementById('alert-banner');
+    const audio = document.getElementById('redAlertAudio');
+    document.getElementById('alert-status').textContent = active ? 'Alert Status: RED ALERT' : 'Alert Status: Normal';
+    banner.style.display = active ? 'block' : 'none';
+
+    if (audio && audio.src) {
+      if (active) audio.play().catch(()=>{});
+      else { audio.pause(); audio.currentTime = 0; }
+    }
+  }
+
+  /* Voice commands via Web Speech API */
+  let recognition;
+  function initRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      alert('Voice recognition not supported in this browser.');
+      return null;
+    }
+    const rec = new SR();
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.lang = 'en-US';
+
+    rec.onresult = (event) => {
+      const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+      handleVoiceCommand(transcript);
+    };
+    rec.onerror = (e) => { console.warn('Speech error:', e.error); };
+    rec.onend = () => {
+      // Auto-restart for resilience if user hasn't stopped listening
+      if (recognitionAutoRestart) {
+        try { recognition.start(); } catch {}
+      }
+    };
+    return rec;
+  }
+
+  let recognitionAutoRestart = false;
+
+  function startListening() {
+    if (!recognition) recognition = initRecognition();
+    if (!recognition) return;
+    recognitionAutoRestart = true;
+    try { recognition.start(); } catch {}
+    alert("Voice active. Try commands: 'red alert', 'reroute power', 'fluctuate core', 'show voyager', 'show enterprise', 'show starbase', 'show nx zero one', 'show phoenix', 'alert off'.");
+  }
+  function stopListening() {
+    recognitionAutoRestart = false;
+    if (recognition) try { recognition.stop(); } catch {}
+  }
+
+  function handleVoiceCommand(cmd) {
+    // Alerts
+    if (cmd.includes('red alert') || cmd.includes('alert on')) {
+      if (!document.body.classList.contains('red-alert')) toggleRedAlert();
+      return;
+    }
+    if (cmd.includes('alert off') || cmd.includes('stand down')) {
+      if (document.body.classList.contains('red-alert')) toggleRedAlert();
+      return;
+    }
+
+    // Engineering actions
+    if (cmd.includes('reroute power')) { reroutePower(); return; }
+    if (cmd.includes('fluctuate core') || cmd.includes('induce fluctuation')) { fluctuateCore(); return; }
+
+    // Diagram switching
+    if (cmd.includes('show voyager')) { showDiagram('voyager'); return; }
+    if (cmd.includes('show enterprise') && !cmd.includes('nx')) { showDiagram('enterprise_d'); return; }
+    if (cmd.includes('show starbase')) { showDiagram('starbase_one'); return; }
+    if (cmd.includes('show nx') || cmd.includes('nx zero one') || cmd.includes('nx-01') || cmd.includes('enterprise nx')) { showDiagram('nx01'); return; }
+    if (cmd.includes('show phoenix')) { showDiagram('phoenix'); return; }
+  }
+</script>
+</body>
+</html>

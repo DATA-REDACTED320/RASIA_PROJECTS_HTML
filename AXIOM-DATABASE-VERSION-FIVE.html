@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Buy n Large • Axiom Bridge Terminal</title>
+  <style>
+    :root{
+      --bg:#060e16; --panel:#0c1f30; --panel-deep:#0a1a28; --border:#1e3e5a;
+      --cyan:#28d7ff; --blue:#45a2ff; --amber:#ffb400; --green:#2ecc71;
+      --white:#eaf6ff; --text:#cfe7ff;
+      --radius:18px; --shadow:0 18px 48px rgba(0,0,0,.5);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 20% 0%, #0a1a2a 0%, var(--bg) 50%, #050c14 100%);
+      color:var(--text);font-family:"Inter","Helvetica Neue",Arial,sans-serif;}
+    header.brand{display:flex;align-items:center;gap:16px;padding:24px 28px;border-bottom:4px solid var(--blue);}
+    header.brand .logo{width:48px;height:48px;border-radius:50%;background:conic-gradient(from 240deg,var(--blue) 0 25%,#222 25% 100%);}
+    header.brand .wordmark{color:var(--white);font-weight:800;font-size:22px;text-transform:uppercase;}
+    main.shell{max-width:1200px;margin:0 auto;padding:28px}
+    .console{background:var(--panel-deep);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.08);margin-bottom:20px;}
+    .console-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08);}
+    .console-title{color:var(--white);font-weight:800;font-size:18px;text-transform:uppercase;}
+    .pill{font-size:12px;padding:6px 10px;border-radius:999px;background:#142a40;color:#9fd6ff;}
+    .transcript{margin-left:auto;max-width:50%;background:#122d45;border:1px solid #224c71;color:#9fd6ff;border-radius:12px;padding:8px 10px;font-size:12px;}
+    .programs{display:flex;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08);}
+    .btn{border:none;padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:700;text-transform:uppercase;}
+    .btn.cyan{background:var(--cyan);color:#001219;}
+    .btn.green{background:var(--green);color:#01210f;}
+    .btn.secondary{background:#16324a;color:#bfe9ff;border:1px solid #285372}
+    .statusbar{display:flex;align-items:center;gap:12px;padding:12px;margin:16px;background:#0b1c2c;border-radius:12px;border:1px solid var(--border);}
+    .ring-mini{--p:0%;width:42px;height:42px;border-radius:50%;background:conic-gradient(var(--blue) var(--p),rgba(255,255,255,.12) 0);}
+    .status-text{color:#9fd6ff;font-size:13px}
+    .sys-card{background:#10233a;border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:10px;}
+    .sys-header{display:flex;justify-content:space-between;}
+    .sys-name{color:#bfe9ff;font-weight:800;font-size:14px;text-transform:uppercase;}
+    .sys-chip{padding:6px 10px;border-radius:12px;background:#10314a;color:#9fd6ff;font-size:12px;}
+    .sys-body{margin-top:10px;}
+    .metric{background:#0f2a41;border:1px solid #214b6d;border-radius:12px;padding:8px;color:#bfe9ff;font-size:12px;margin-bottom:6px;}
+  </style>
+</head>
+<body>
+  <header class="brand">
+    <div class="logo"></div>
+    <div class="wordmark">Buy n Large • Axiom Bridge Terminal</div>
+  </header>
+
+  <main class="shell">
+    <section class="console">
+      <div class="console-header">
+        <div class="console-title">Bridge Programs</div>
+        <div class="pill" id="modePill">Idle</div>
+        <div class="transcript" id="transcript">Awaiting command…</div>
+      </div>
+      <div class="programs">
+        <button class="btn cyan" id="voiceBtn">Voice</button>
+        <button class="btn cyan" id="probeBtn">Confirm Probe</button>
+        <button class="btn green" id="plantBtn">Plant Confirm</button>
+        <button class="btn secondary" id="statusBtn">Status Report</button>
+      </div>
+      <div class="statusbar">
+        <div class="ring-mini" id="miniRing" style="--p:0%"></div>
+        <div class="status-text" id="statusText">Bridge terminal ready.</div>
+      </div>
+    </section>
+
+    <section class="console">
+      <div class="console-header">
+        <div class="console-title">Bot Database</div>
+      </div>
+      <div id="botList"></div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      voiceActive:false,
+      bots:[
+        { name:"EVE", role:"Extraterrestrial Vegetation Evaluator", function:"Plant probe specialist", status:"Active" },
+        { name:"M-O", role:"Microbe Obliterator", function:"Cleaning and sanitation", status:"Active" },
+        { name:"PR-T", role:"Protocol Robot", function:"Passenger assistance", status:"Standby" },
+        { name:"VN-GO", role:"Navigation Guide", function:"Directional support", status:"Online" },
+        { name:"BURN-E", role:"Repair Bot", function:"Exterior maintenance", status:"Active" },
+        { name:"SEC-R", role:"Security Bot", function:"Surveillance and enforcement", status:"Online" },
+        { name:"MED-A", role:"Medical Bot", function:"Passenger health monitoring", status:"Standby" },
+        { name:"CHEF-B", role:"Culinary Bot", function:"Food preparation", status:"Active" },
+        { name:"NAV-A", role:"Navigation Assistant", function:"Course plotting", status:"Online" },
+        { name:"DOC-R", role:"Documentation Bot", function:"Archive and records", status:"Standby" }
+      ]
+    };
+
+    function renderBots(){
+      const botList=document.getElementById('botList');
+      botList.innerHTML='';
+      state.bots.forEach(bot=>{
+        const div=document.createElement('div');
+        div.className='sys-card';
+        div.dataset.name=bot.name;
+        div.innerHTML=`<div class="sys-header">
+            <div class="sys-name">${bot.name}</div>
+            <div class="sys-chip">Status: ${bot.status}</div>
+          </div>
+          <div class="sys-body">
+            <div class="metric"><strong>Role:</strong> ${bot.role}</div>
+            <div class="metric"><strong>Function:</strong> ${bot.function}</div>
+          </div>`;
+        botList.append(div);
+      });
+    }
+
+    function setStatus(text){document.getElementById('statusText').textContent=text;}
+    function speak(text){try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';window.speechSynthesis.speak(u);}catch(e){}}
+
+    function confirmProbe(){setStatus("Probe confirmation sequence initiated.");speak("Probe confirmed. Program sequence initiated.");}
+    function plantConfirm(){setStatus("Plant Confirm sequence initiated.");speak("Plant confirmed. Return program initiated.");}
+    function enterStatusReport(){setStatus("Status report mode. Say a system name.");speak("Status report mode. Say a system name.");}
+
+    function toggleVoice(){
+      state.voiceActive=!state.voiceActive;
+      if(state.voiceActive){speak("Voice control active.");listenLoop();}
+      else{window.speechSynthesis.cancel();}
+    }
+
+    function listenLoop(){
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!SR){speak("Voice recognition not supported.");return;}
+      const r=new SR();r.lang='en-US';r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
+      r.onresult=ev=>{
+        const said=(ev.results?.[0]?.[0]?.transcript||'').toLowerCase().trim();
+        document.getElementById('transcript

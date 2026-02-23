@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Starfleet LCARS Interface</title>
+<style>
+  body, html { margin:0; padding:0; height:100%; width:100%; background:black; color:white; font-family:sans-serif; }
+  #login-screen {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:black; z-index:9999;
+  }
+  .login-box {
+    background:rgba(0,0,0,0.6);
+    padding:20px; border:2px solid #f6a623;
+    clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+  }
+  .login-box h1 {
+    font-size:20px; letter-spacing:0.1em; text-transform:uppercase;
+    margin-bottom:20px; color:#f6a623;
+  }
+  .login-box input {
+    display:block; width:200px; margin:10px auto; padding:8px;
+    background:#0c1117; border:1px solid #26384d; color:white;
+  }
+  .login-box button {
+    background:#f6a623; border:none; padding:10px 20px;
+    font-weight:bold; cursor:pointer;
+    clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+  }
+  #lcars-interface { display:none; }
+
+  /* LCARS styles (same as before, shortened here for clarity) */
+  :root{
+    --lcars-bg: #0c0f14;
+    --lcars-accent1: #f6a623;
+    --lcars-accent2: #ff6b6b;
+    --lcars-accent3: #6bd5ff;
+    --lcars-accent4: #b084f5;
+    --lcars-text: #e6e6e6;
+    --lcars-muted: #99a1a7;
+    --corner-size: 28px;
+    --gap: 10px;
+    --panel: #12161c;
+    --panel-border: #233142;
+  }
+  /* ... keep all LCARS CSS from earlier version ... */
+</style>
+</head>
+<body>
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h1>Starfleet Access</h1>
+    <input type="text" id="username" placeholder="Username"/>
+    <input type="password" id="password" placeholder="Password"/>
+    <button id="login-btn">Login</button>
+  </div>
+</div>
+
+<!-- LCARS INTERFACE -->
+<div id="lcars-interface">
+  <!-- Example: Security/Tactical program with starfield -->
+  <div class="panel view active" id="view-security">
+    <div class="panel-title">Security / Tactical</div>
+    <h2>Weapons targeting</h2>
+    <div class="row">
+      <div class="col-12">
+        <canvas id="sec-canvas"></canvas>
+      </div>
+      <div class="col-6">
+        <button class="action alt" id="sec-lock">Target lock</button>
+      </div>
+      <div class="col-6">
+        <button class="action" id="sec-fire">Fire (sim)</button>
+      </div>
+    </div>
+    <h2>Security status</h2>
+    <!-- ... other status panels ... -->
+  </div>
+
+  <!-- Add Operations, Engineering, Science, Astrometrics panels here (from previous version) -->
+</div>
+
+<script>
+/* --- Login logic --- */
+document.getElementById('login-btn').addEventListener('click',()=>{
+  const pass=document.getElementById('password').value;
+  if(pass==="246700"){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('lcars-interface').style.display='block';
+  } else {
+    alert('Access denied. Code incorrect.');
+  }
+});
+
+/* --- Security starfield background --- */
+const secCanvas=document.getElementById('sec-canvas');
+const secCtx=secCanvas.getContext('2d');
+function drawSecStars(){
+  const w=secCanvas.width=secCanvas.clientWidth;
+  const h=secCanvas.height=240;
+  secCtx.fillStyle="black"; secCtx.fillRect(0,0,w,h);
+  for(let i=0;i<150;i++){
+    secCtx.fillStyle="white";
+    secCtx.fillRect(Math.random()*w,Math.random()*h,1,1);
+  }
+}
+drawSecStars();
+document.getElementById('sec-lock').addEventListener('click',()=>alert('Target locked.'));
+document.getElementById('sec-fire').addEventListener('click',()=>alert('Phasers fired.'));
+</script>
+</body>
+</html>
